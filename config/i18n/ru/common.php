@@ -147,6 +147,7 @@ return [
     'ui.common.saved_short' => 'Сохранено',
     'ui.common.error_click_retry' => 'Ошибка - нажмите, чтобы попробовать еще раз',
     'ui.common.share' => 'Поделиться',
+    'ui.reactions.react' => 'Реагировать',
     'ui.common.browse' => 'Посмотреть',
     'ui.common.share_url' => 'Ссылка:',
     'ui.common.copy' => 'Копировать',

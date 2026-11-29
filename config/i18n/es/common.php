@@ -147,6 +147,7 @@ return [
     'ui.common.saved_short' => 'Guardado',
     'ui.common.error_click_retry' => 'Error - haga clic para reintentar',
     'ui.common.share' => 'Compartir',
+    'ui.reactions.react' => 'Reaccionar',
     'ui.common.browse' => 'Explorar',
     'ui.common.share_url' => 'URL para compartir:',
     'ui.common.copy' => 'Copiar',

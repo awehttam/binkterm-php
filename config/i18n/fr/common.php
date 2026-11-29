@@ -123,6 +123,7 @@ return [
     'ui.common.saved_short' => 'Enregistré',
     'ui.common.error_click_retry' => 'Erreur - cliquer pour réessayer',
     'ui.common.share' => 'Partager',
+    'ui.reactions.react' => 'Réagir',
     'ui.common.share_url' => 'URL de partage :',
     'ui.common.copy' => 'Copier',
     'ui.common.optional' => 'optionnel',

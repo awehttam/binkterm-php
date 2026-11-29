@@ -147,6 +147,7 @@ return [
     'ui.common.saved_short' => 'Saved',
     'ui.common.error_click_retry' => 'Error - click to retry',
     'ui.common.share' => 'Share',
+    'ui.reactions.react' => 'React',
     'ui.common.browse' => 'Browse',
     'ui.common.share_url' => 'Share URL:',
     'ui.common.copy' => 'Copy',

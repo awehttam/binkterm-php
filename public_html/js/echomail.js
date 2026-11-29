@@ -1310,9 +1310,98 @@ function openMessageContextMenuAtPosition(pageX, pageY, messageId) {
             ? uiT('ui.common.remove_from_saved', 'Remove from saved')
             : uiT('ui.common.save_for_later', 'Save for later');
     }
+    setupContextMenuReactions(selected);
     menu.style.left = `${pageX}px`;
     menu.style.top = `${pageY}px`;
     menu.style.display = 'block';
+}
+
+/**
+ * Populate the collapsed "React" section of the context menu for a message.
+ * The section is hidden when the message has no reaction types available.
+ *
+ * @param {Object|undefined} message Listed message row
+ */
+function setupContextMenuReactions(message) {
+    const section = document.getElementById('messageContextMenuReactSection');
+    const buttons = document.getElementById('messageContextMenuReactButtons');
+    const options = document.getElementById('messageContextMenuReactOptions');
+    const toggle = document.getElementById('messageContextMenuReactToggle');
+    if (!section || !buttons || !options || !toggle) {
+        return;
+    }
+    options.style.maxHeight = '0';
+    toggle.setAttribute('aria-expanded', 'false');
+    const chevron = document.getElementById('messageContextMenuReactChevron');
+    if (chevron) {
+        chevron.style.transform = '';
+    }
+
+    const reactions = message && Array.isArray(message.reactions) ? message.reactions : [];
+    if (!window.Reactions || reactions.length === 0) {
+        section.classList.add('d-none');
+        buttons.innerHTML = '';
+        return;
+    }
+    section.classList.remove('d-none');
+    buttons.innerHTML = Reactions.renderBar(reactions, true);
+    $(buttons).off('click.ctxreact').on('click.ctxreact', '.reaction-btn', function (e) {
+        e.stopPropagation();
+        reactFromContextMenu($(this).data('reaction-key'));
+    });
+}
+
+function toggleReactFromContextMenu(event) {
+    event.stopPropagation();
+    const options = document.getElementById('messageContextMenuReactOptions');
+    const toggle = document.getElementById('messageContextMenuReactToggle');
+    const chevron = document.getElementById('messageContextMenuReactChevron');
+    if (!options || !toggle) {
+        return;
+    }
+    const open = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+    options.style.maxHeight = open ? '0' : `${options.scrollHeight}px`;
+    if (chevron) {
+        chevron.style.transform = open ? '' : 'rotate(180deg)';
+    }
+}
+
+function reactFromContextMenu(key) {
+    if (!currentContextMenuMessageId || !key) {
+        return;
+    }
+    const messageId = currentContextMenuMessageId;
+    hideMessageContextMenu();
+    $.ajax({
+        url: '/api/reactions/echomail/' + encodeURIComponent(messageId) + '/' + encodeURIComponent(key),
+        method: 'POST',
+        dataType: 'json'
+    }).done(function (data) {
+        const listed = currentMessages.find(m => Number(m.id) === Number(messageId) && m.type !== 'file');
+        if (listed) {
+            listed.reactions = data.reactions;
+            $('#messagesContainer tr[data-message-id="' + messageId + '"] .reaction-badges').html(Reactions.renderBadges(data.reactions));
+        }
+        if (currentMessageData && Number(currentMessageData.id) === Number(messageId)) {
+            currentMessageData.reactions = data.reactions;
+            Reactions.mount('#messageReactions', 'echomail', messageId, data.reactions, {
+                onUpdate: function (reactions) {
+                    if (listed) {
+                        listed.reactions = reactions;
+                        $('#messagesContainer tr[data-message-id="' + messageId + '"] .reaction-badges').html(Reactions.renderBadges(reactions));
+                    }
+                }
+            });
+        }
+    }).fail(function (xhr) {
+        const payload = xhr.responseJSON || {};
+        const fallback = uiT('errors.reactions.toggle_failed', 'Failed to update reaction');
+        const message = window.getApiErrorMessage ? window.getApiErrorMessage(payload, fallback) : (payload.error || fallback);
+        if (typeof window.showError === 'function') {
+            window.showError(message);
+        }
+    });
 }
 
 function hideMessageContextMenu() {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'binkcache-v1047';
+const CACHE_NAME = 'binkcache-v1048';
 
 // Static assets to precache
 const staticAssets = [

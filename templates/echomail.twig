@@ -393,6 +393,14 @@
     <button type="button" class="dropdown-item" onclick="repostFromContextMenu()">
         <i class="fas fa-share me-2"></i>{{ t('ui.common.repost', {}, 'common') }}
     </button>
+    <div id="messageContextMenuReactSection" class="d-none">
+        <button type="button" class="dropdown-item d-flex align-items-center" id="messageContextMenuReactToggle" aria-expanded="false" onclick="toggleReactFromContextMenu(event)">
+            <i class="far fa-thumbs-up me-2"></i><span class="me-auto">{{ t('ui.reactions.react', {}, 'common') }}</span><i class="fas fa-chevron-down ms-3 small" id="messageContextMenuReactChevron" style="transition: transform .2s;"></i>
+        </button>
+        <div id="messageContextMenuReactOptions" style="max-height:0; overflow:hidden; transition:max-height .2s ease;">
+            <div id="messageContextMenuReactButtons" class="d-flex flex-wrap gap-1 px-3 py-2"></div>
+        </div>
+    </div>
     <button type="button" class="dropdown-item" onclick="viewConversationFromContextMenu()">
         <i class="fas fa-comments me-2"></i>{{ t('ui.common.view_conversation', {}, locale, ['common']) }}
     </button>

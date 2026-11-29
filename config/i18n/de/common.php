@@ -147,6 +147,7 @@ return [
     'ui.common.saved_short' => 'Speichernd',
     'ui.common.error_click_retry' => 'Fehler – zum Wiederholen anklicken',
     'ui.common.share' => 'Share',
+    'ui.reactions.react' => 'Reagieren',
     'ui.common.browse' => 'Durchsuchen',
     'ui.common.share_url' => 'Freigabe-URL:',
     'ui.common.copy' => 'Kopieren',
