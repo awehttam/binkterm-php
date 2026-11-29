@@ -67,9 +67,8 @@
                 + (active ? 'btn-primary active' : 'btn-outline-secondary') + '"'
                 + ' data-reaction-key="' + esc(r.key) + '"'
                 + ' aria-pressed="' + (active ? 'true' : 'false') + '"'
-                + ' title="' + esc(typeLabel(r)) + '">'
+                + ' title="' + esc(typeLabel(r)) + '" aria-label="' + esc(typeLabel(r)) + '">'
                 + '<i class="' + (active ? 'fas' : 'far') + ' ' + iconClass(r) + '"></i> '
-                + '<span class="reaction-label">' + esc(typeLabel(r)) + '</span> '
                 + '<span class="reaction-count">' + esc(r.count) + '</span></button>';
         }).join('');
     }
