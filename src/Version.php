@@ -31,7 +31,7 @@ class Version
      * This should be updated when releasing new versions.
      * Format: MAJOR.MINOR.PATCH
      */
-    private const VERSION = '1.10.8';
+    private const VERSION = '1.10.9';
     
     /**
      * Get the current application version
