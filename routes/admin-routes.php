@@ -879,6 +879,14 @@ SimpleRouter::group(['prefix' => '/admin'], function() {
         ]);
     });
 
+    // Reactions management page
+    SimpleRouter::get('/reactions', function() {
+        RouteHelper::requireAdmin();
+
+        $template = new Template();
+        $template->renderResponse('admin/reactions.twig');
+    });
+
     // NNTP server settings page
     SimpleRouter::get('/nntp-settings', function() {
         RouteHelper::requireAdmin();
@@ -3366,6 +3374,98 @@ SimpleRouter::group(['prefix' => '/admin'], function() {
                 apiError('errors.admin.matterbridge_settings.save_failed', apiLocalizedText('errors.admin.matterbridge_settings.save_failed', 'Failed to save Matterbridge settings'));
             }
         });
+
+        // ---- Reactions management (see docs/proposals/Reactions_Proposal.md) ----
+
+        $reactionsJson = function (callable $fn) {
+            $user = RouteHelper::requireAdmin();
+            header('Content-Type: application/json');
+            try {
+                $payload = json_decode(file_get_contents('php://input'), true);
+                $fn($user, is_array($payload) ? $payload : [], new \BinktermPHP\Reactions\ReactionManager());
+            } catch (\BinktermPHP\Reactions\ReactionException $e) {
+                http_response_code($e->getStatus());
+                apiError($e->getErrorCode(), apiLocalizedText($e->getErrorCode(), $e->getMessage(), $user));
+            } catch (\Throwable $e) {
+                getServerLogger()->error('Reactions admin error: ' . $e->getMessage());
+                http_response_code(500);
+                apiError('errors.reactions.admin_failed', apiLocalizedText('errors.reactions.admin_failed', 'Reactions request failed', $user));
+            }
+        };
+        $reactionsLog = function (array $user, string $action, array $details = []) {
+            $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
+            if ($userId) {
+                AdminActionLogger::logAction($userId, $action, $details);
+            }
+        };
+
+        SimpleRouter::get('/reactions', function() use ($reactionsJson) {
+            $reactionsJson(function ($user, $payload, $manager) {
+                $db = \BinktermPHP\Database::getInstance()->getPdo();
+                $areas = $db->query("SELECT id, tag, domain FROM echoareas WHERE is_active = TRUE ORDER BY tag")->fetchAll(\PDO::FETCH_ASSOC);
+                echo json_encode([
+                    'success' => true,
+                    'settings' => $manager->getSettings(),
+                    'types' => $manager->getTypes(),
+                    'disabled_area_ids' => $manager->getDisabledAreaIds(),
+                    'areas' => $areas,
+                ]);
+            });
+        });
+
+        SimpleRouter::post('/reactions/settings', function() use ($reactionsJson, $reactionsLog) {
+            $reactionsJson(function ($user, $payload, $manager) use ($reactionsLog) {
+                $manager->saveSettings($payload['settings'] ?? []);
+                if (isset($payload['disabled_area_ids']) && is_array($payload['disabled_area_ids'])) {
+                    $manager->setDisabledAreaIds($payload['disabled_area_ids']);
+                }
+                $reactionsLog($user, 'reactions_settings_updated', ['settings' => $payload['settings'] ?? []]);
+                echo json_encode([
+                    'success' => true,
+                    'settings' => $manager->getSettings(),
+                    'disabled_area_ids' => $manager->getDisabledAreaIds(),
+                    'message_code' => 'ui.admin.reactions.saved_success',
+                ]);
+            });
+        });
+
+        SimpleRouter::post('/reactions/types', function() use ($reactionsJson, $reactionsLog) {
+            $reactionsJson(function ($user, $payload, $manager) use ($reactionsLog) {
+                $id = $manager->createType($payload);
+                $reactionsLog($user, 'reaction_type_created', ['id' => $id, 'key' => $payload['key'] ?? null]);
+                echo json_encode(['success' => true, 'id' => $id, 'types' => $manager->getTypes()]);
+            });
+        });
+
+        SimpleRouter::put('/reactions/types/{id}', function($id) use ($reactionsJson, $reactionsLog) {
+            $reactionsJson(function ($user, $payload, $manager) use ($id, $reactionsLog) {
+                $manager->updateType((int)$id, $payload);
+                $reactionsLog($user, 'reaction_type_updated', ['id' => (int)$id]);
+                echo json_encode(['success' => true, 'types' => $manager->getTypes()]);
+            });
+        })->where(['id' => '[0-9]+']);
+
+        SimpleRouter::delete('/reactions/types/{id}', function($id) use ($reactionsJson, $reactionsLog) {
+            $reactionsJson(function ($user, $payload, $manager) use ($id, $reactionsLog) {
+                $manager->deleteType((int)$id);
+                $reactionsLog($user, 'reaction_type_deleted', ['id' => (int)$id]);
+                echo json_encode(['success' => true, 'types' => $manager->getTypes()]);
+            });
+        })->where(['id' => '[0-9]+']);
+
+        SimpleRouter::get('/reactions/{targetType}/{id}/reactors', function($targetType, $id) use ($reactionsJson) {
+            $reactionsJson(function ($user, $payload, $manager) use ($targetType, $id) {
+                echo json_encode(['success' => true, 'reactors' => $manager->getReactors($targetType, (int)$id)]);
+            });
+        })->where(['targetType' => '(echomail|file)', 'id' => '[0-9]+']);
+
+        SimpleRouter::delete('/reactions/{targetType}/{id}', function($targetType, $id) use ($reactionsJson, $reactionsLog) {
+            $reactionsJson(function ($user, $payload, $manager) use ($targetType, $id, $reactionsLog) {
+                $removed = $manager->clearReactions($targetType, (int)$id);
+                $reactionsLog($user, 'reactions_cleared', ['target_type' => $targetType, 'target_id' => (int)$id, 'removed' => $removed]);
+                echo json_encode(['success' => true, 'removed' => $removed]);
+            });
+        })->where(['targetType' => '(echomail|file)', 'id' => '[0-9]+']);
 
         SimpleRouter::get('/nntp-settings', function() {
             $auth = new Auth();

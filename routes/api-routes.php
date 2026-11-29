@@ -11,6 +11,8 @@ use BinktermPHP\I18n\LocaleResolver;
 use BinktermPHP\I18n\Translator;
 use BinktermPHP\MessageHandler;
 use BinktermPHP\PgpKeyService;
+use BinktermPHP\Reactions\ReactionException;
+use BinktermPHP\Reactions\ReactionManager;
 use BinktermPHP\RouteHelper;
 use BinktermPHP\UserCredit;
 use BinktermPHP\UserMeta;
@@ -3430,6 +3432,12 @@ SimpleRouter::group(['prefix' => '/api'], function() {
             }
         }
 
+        if (($file['status'] ?? '') === 'approved') {
+            $fileRows = [$file];
+            ReactionManager::attachSafely($fileRows, ReactionManager::TARGET_FILE, $userId);
+            $file = $fileRows[0];
+        }
+
         echo json_encode(['file' => $file]);
     })->where(['id' => '[0-9]+']);
 
@@ -6257,6 +6265,9 @@ SimpleRouter::group(['prefix' => '/api'], function() {
 
         // Get messages from subscribed echoareas only
         $result = $handler->getEchomailFromSubscribedAreas($userId, $page, null, $filter, $threaded, $sort);
+        if (!empty($result['messages']) && is_array($result['messages'])) {
+            ReactionManager::attachSafely($result['messages'], ReactionManager::TARGET_ECHOMAIL, (int)$userId);
+        }
         $result = apiLocalizeErrorPayload($result, $user);
         echo json_encode($result);
     });
@@ -6726,6 +6737,10 @@ SimpleRouter::group(['prefix' => '/api'], function() {
                 }
             }
 
+            $singleRows = [$message];
+            ReactionManager::attachSafely($singleRows, ReactionManager::TARGET_ECHOMAIL, (int)$userId);
+            $message = $singleRows[0];
+
             echo json_encode($message);
         } else {
             http_response_code(404);
@@ -6971,6 +6986,9 @@ SimpleRouter::group(['prefix' => '/api'], function() {
         $allowedSorts = ['date_desc', 'date_asc', 'subject', 'author'];
         $sort = in_array($_GET['sort'] ?? '', $allowedSorts) ? $_GET['sort'] : 'date_desc';
         $result = $handler->getEchomail($echoarea, $domain, $page, null, $userId, $filter, $threaded, false, $sort);
+        if (!empty($result['messages']) && is_array($result['messages'])) {
+            ReactionManager::attachSafely($result['messages'], ReactionManager::TARGET_ECHOMAIL, (int)$userId);
+        }
         $result = apiLocalizeErrorPayload($result, $user);
 
         ActivityTracker::track($userId, ActivityTracker::TYPE_ECHOMAIL_AREA_VIEW, null, $echoarea);
@@ -7027,12 +7045,58 @@ SimpleRouter::group(['prefix' => '/api'], function() {
                 }
             }
 
+            $singleRows = [$message];
+            ReactionManager::attachSafely($singleRows, ReactionManager::TARGET_ECHOMAIL, (int)$userId);
+            $message = $singleRows[0];
+
             echo json_encode($message);
         } else {
             http_response_code(404);
             apiError('errors.messages.echomail.not_found', apiLocalizedText('errors.messages.echomail.not_found', 'Message not found', $user));
         }
     })->where(['echoarea' => \BinktermPHP\EchoareaManager::ROUTE_ECHOAREA_PATTERN, 'id' => '[0-9]+']);
+
+    // ------------------------------------------------------------------
+    // Reactions (see docs/proposals/Reactions_Proposal.md)
+    // ------------------------------------------------------------------
+
+    /**
+     * Toggle the current user's reaction on an echomail message or file.
+     */
+    SimpleRouter::post('/reactions/{targetType}/{id}/{key}', function($targetType, $id, $key) {
+        $user = RouteHelper::requireAuth();
+        header('Content-Type: application/json');
+
+        try {
+            $result = (new ReactionManager())->toggle($user, $targetType, (int)$id, $key);
+            echo json_encode(['success' => true, 'active' => $result['active'], 'reactions' => $result['reactions']]);
+        } catch (ReactionException $e) {
+            http_response_code($e->getStatus());
+            apiError($e->getErrorCode(), apiLocalizedText($e->getErrorCode(), $e->getMessage(), $user));
+        } catch (\Throwable $e) {
+            getServerLogger()->error('Reaction toggle failed: ' . $e->getMessage());
+            http_response_code(500);
+            apiError('errors.reactions.toggle_failed', apiLocalizedText('errors.reactions.toggle_failed', 'Failed to update reaction', $user));
+        }
+    })->where(['targetType' => '(echomail|file)', 'id' => '[0-9]+', 'key' => '[a-z][a-z0-9_]{0,31}']);
+
+    /**
+     * Get reaction summaries for an echomail message or file.
+     */
+    SimpleRouter::get('/reactions/{targetType}/{id}', function($targetType, $id) {
+        $user = RouteHelper::requireAuth();
+        header('Content-Type: application/json');
+        $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
+
+        try {
+            $summary = (new ReactionManager())->getSummaries($targetType, [(int)$id], $userId);
+            echo json_encode(['success' => true, 'reactions' => $summary[(int)$id] ?? []]);
+        } catch (\Throwable $e) {
+            getServerLogger()->error('Reaction summary failed: ' . $e->getMessage());
+            http_response_code(500);
+            apiError('errors.reactions.load_failed', apiLocalizedText('errors.reactions.load_failed', 'Failed to load reactions', $user));
+        }
+    })->where(['targetType' => '(echomail|file)', 'id' => '[0-9]+']);
 
     /**
      * Upload a file for attachment to an outbound netmail.

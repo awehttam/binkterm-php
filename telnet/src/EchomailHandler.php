@@ -1151,8 +1151,16 @@ class EchomailHandler
                 TelnetUtils::ANSI_CYAN . TelnetUtils::ANSI_BOLD
             );
             $shell = TerminalShellFactory::create($this->server, $state);
+            // Show a reaction total in front of the subject; $messages itself stays untouched.
+            $listMessages = array_map(function (array $m): array {
+                $total = $this->totalReactions($m['reactions'] ?? []);
+                if ($total > 0) {
+                    $m['subject'] = '(+' . $total . ') ' . ($m['subject'] ?? '');
+                }
+                return $m;
+            }, $messages);
             $result = $shell->showMessageList(
-                $conn, $state, $title, $messages, $page, $totalPages, $selectedIndex,
+                $conn, $state, $title, $listMessages, $page, $totalPages, $selectedIndex,
                 ['m' => 'mark_selected_read', 'o' => 'order', 's' => 'search'],
                 [
                     ['text' => 'S', 'color' => TelnetUtils::ANSI_RED],
@@ -1708,6 +1716,7 @@ class EchomailHandler
             $kludgeLines  = array_map(fn(string $line): string => $this->server->encodeForTerminal($line), $kludgeLines);
             $imageRefs    = TerminalMarkupRenderer::extractImageRefs((string)($markupFormat ?? ''), $body);
             $isSaved      = (bool)($detail['data']['is_saved'] ?? false);
+            $reactions    = is_array($detail['data']['reactions'] ?? null) ? $detail['data']['reactions'] : [];
 
             $fromName    = $msg['from_name'] ?? 'Unknown';
             $fromAddress = $msg['from_address'] ?? '';
@@ -1718,7 +1727,7 @@ class EchomailHandler
 
             // Closure that rebuilds all layout-dependent view components from current $state.
             // Called once on open and again whenever the terminal is resized.
-            $buildView = function(array $s) use ($msg, $body, $markupFormat, $area, $fromName, $fromAddress, $imageRefs, $keyColor, $lblColor, $artRender): array {
+            $buildView = function(array $s) use ($msg, $body, $markupFormat, $area, $fromName, $fromAddress, $imageRefs, $keyColor, $lblColor, $artRender, $reactions): array {
                 $cols     = $s['cols'] ?? 80;
                 $width    = max(10, $cols - 2);
                 $charset  = $this->server->getTerminalCharset();
@@ -1748,14 +1757,20 @@ class EchomailHandler
                     };
                 $wrappedLines = array_map(fn(string $line): string => $this->server->encodeForTerminal($line), $wrappedLines);
 
+                $headerRows = [
+                    ['label' => 'From: ', 'value' => $fromLine,                                                      'style' => 'normal'],
+                    ['label' => 'Subj: ', 'value' => $msg['subject'] ?? 'Message',                                  'style' => 'bold'],
+                    ['label' => 'To:   ', 'value' => $msg['to_name'] ?? 'All',                                      'style' => 'dim'],
+                    ['label' => 'Area: ', 'value' => $area,                                                         'style' => 'dim'],
+                    ['label' => 'Date: ', 'value' => TelnetUtils::formatUserDate($msg['date_written'] ?? '', $s),   'style' => 'dim'],
+                ];
+                $reactionSummary = $this->formatReactionSummary($reactions, $s['locale'] ?? 'en');
+                if ($reactionSummary !== '') {
+                    $headerRows[] = ['label' => 'React:', 'value' => $reactionSummary, 'style' => 'dim'];
+                }
+
                 return [
-                    'headerLines'  => TelnetUtils::buildMessageHeaderBox($width, [
-                        ['label' => 'From: ', 'value' => $fromLine,                                                      'style' => 'normal'],
-                        ['label' => 'Subj: ', 'value' => $msg['subject'] ?? 'Message',                                  'style' => 'bold'],
-                        ['label' => 'To:   ', 'value' => $msg['to_name'] ?? 'All',                                      'style' => 'dim'],
-                        ['label' => 'Area: ', 'value' => $area,                                                         'style' => 'dim'],
-                        ['label' => 'Date: ', 'value' => TelnetUtils::formatUserDate($msg['date_written'] ?? '', $s),   'style' => 'dim'],
-                    ], $charset),
+                    'headerLines'  => TelnetUtils::buildMessageHeaderBox($width, $headerRows, $charset),
                     'wrappedLines' => $wrappedLines,
                     'statusLine'   => TelnetUtils::buildStatusBar($segments, $width),
                 ];
@@ -1792,6 +1807,10 @@ class EchomailHandler
                 $helpItems[] = ['key' => 'I', 'label' => $this->server->t('ui.terminalserver.message.help_images', 'View inline image(s)', [], $locale)];
             }
             $extraKeys = ['b' => 'save', 't' => 'download', 'e' => 'emailforward', 'f' => 'forward', 'g' => 'ignore'];
+            if (!empty($reactions)) {
+                $extraKeys['u'] = 'react';
+                $helpItems[]    = ['key' => 'U', 'label' => $this->server->t('ui.terminalserver.echomail.help_react', 'React / upvote', [], $locale)];
+            }
             if ($isArt) {
                 $extraKeys['a'] = 'viewart';
                 $helpItems[]    = ['key' => 'A', 'label' => $this->server->t('ui.terminalserver.message.help_ansi_art', 'View as ANSI art', [], $locale)];
@@ -1863,10 +1882,96 @@ class EchomailHandler
                     case 'ignore':
                         $this->quickIgnoreFromMessage($conn, $state, $session, $fromName, $fromAddress, $msg['subject'] ?? '');
                         break;
+                    case 'react':
+                        $this->toggleReaction($conn, $state, $session, (int)$id, $reactions);
+                        break;
                 }
             } finally {
                 $state['repaint_fn'] = $prevRepaintFn;
             }
+        }
+    }
+
+    /**
+     * Sum the reaction counts of a message's reaction summary list.
+     *
+     * @param mixed $reactions List of {key,label,icon,count,user_reacted} rows
+     * @return int Total number of reactions
+     */
+    private function totalReactions($reactions): int
+    {
+        if (!is_array($reactions)) {
+            return 0;
+        }
+        $total = 0;
+        foreach ($reactions as $r) {
+            $total += (int)($r['count'] ?? 0);
+        }
+        return $total;
+    }
+
+    /**
+     * Build the one-line reaction summary shown in the message header, for
+     * example "Upvote 3 *  Heart 1". An asterisk marks reactions the user applied.
+     * Returns an empty string when there is nothing to show.
+     *
+     * @param array<int,array<string,mixed>> $reactions
+     * @param string $locale
+     */
+    private function formatReactionSummary(array $reactions, string $locale): string
+    {
+        $parts = [];
+        foreach ($reactions as $r) {
+            $label = (string)($r['label'] ?? '');
+            $parts[] = $label . ' ' . (int)($r['count'] ?? 0) . (!empty($r['user_reacted']) ? ' *' : '');
+        }
+        return implode('  ', $parts);
+    }
+
+    /**
+     * Toggle a reaction on an echomail message. With one reaction type it is
+     * toggled directly; with several, the user picks one from a list.
+     *
+     * @param resource $conn
+     * @param array<int,array<string,mixed>> $reactions Reaction summaries for the message
+     */
+    private function toggleReaction($conn, array &$state, string $session, int $messageId, array $reactions): void
+    {
+        $shell  = TerminalShellFactory::create($this->server, $state);
+        $locale = $state['locale'] ?? 'en';
+        if (!$reactions) {
+            return;
+        }
+
+        $chosen = $reactions[0];
+        if (count($reactions) > 1) {
+            $items = array_map(function (array $r) use ($locale): string {
+                $label = (string)($r['label'] ?? '');
+                return $label . ' (' . (int)($r['count'] ?? 0) . ')' . (!empty($r['user_reacted']) ? ' *' : '');
+            }, $reactions);
+            $index = $shell->chooseFromList(
+                $conn, $state,
+                $this->server->t('ui.terminalserver.echomail.react_title', 'React', [], $locale),
+                $items
+            );
+            if ($index === null || !isset($reactions[$index])) {
+                return;
+            }
+            $chosen = $reactions[$index];
+        }
+
+        $result = TelnetUtils::apiRequest(
+            $this->apiBase, 'POST',
+            '/api/reactions/echomail/' . $messageId . '/' . rawurlencode((string)$chosen['key']),
+            null, $session, 3, $state['csrf_token'] ?? null
+        );
+        if (($result['status'] ?? 0) !== 200) {
+            $message = $result['data']['error'] ?? $this->server->t('ui.terminalserver.echomail.react_failed', 'Failed to update reaction', [], $locale);
+            $shell->showAlert(
+                $conn, $state,
+                $this->server->t('ui.terminalserver.echomail.react_title', 'React', [], $locale),
+                $message, 'error'
+            );
         }
     }
 

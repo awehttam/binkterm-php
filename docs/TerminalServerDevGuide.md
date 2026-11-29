@@ -605,6 +605,9 @@ Primary endpoints used by `BbsSession` and the core handlers:
 | `/api/messages/echomail/{id}` | GET | Get echomail message details (includes `is_saved` flag) |
 | `/api/messages/echomail/{id}/save` | POST | Bookmark (save) an echomail message |
 | `/api/messages/echomail/{id}/save` | DELETE | Remove bookmark from an echomail message |
+| `/api/reactions/echomail/{id}/{key}` | POST | Toggle a reaction on an echomail message (`EchomailHandler::toggleReaction()`, bound to `U` in the echomail viewer) |
+
+Echomail list and message responses carry a `reactions` array (`key`, `label`, `icon`, `count`, `user_reacted`). `EchomailHandler::showMessages()` passes a copy of the page to `showMessageList()` with a `(+N)` prefix added to subjects that have reactions; the original `$messages` array is not modified. `displayMessage()` adds a `React:` header row through `formatReactionSummary()` and registers `u => 'react'` in `$extraKeys` only when the message has at least one active reaction type. Reaction type labels are the database labels, because `BbsSession::t()` only searches the `terminalserver` namespace.
 | `/api/messages/echomail/{id}/download` | GET | Download echomail message as plain text (used by `T` key in viewer) |
 | `/api/messages/echomail/{id}/forward-email` | POST | Forward echomail to the logged-in user's email address (used by `E` key in viewer) |
 | `/api/messages/echomail/post` | POST | Post echomail message |

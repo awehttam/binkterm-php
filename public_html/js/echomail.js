@@ -1183,7 +1183,7 @@ function displayMessages(messages, isThreaded = false) {
                         ${!currentEchoarea ? `<div class="mb-1">
                             <span class="badge" style="background-color: ${msg.echoarea_color || '#28a745'}; color: white;">${escapeHtml(formatEchoareaDisplay(msg.echoarea, msg.echoarea_domain, !msg.echoarea_domain))}</span>
                         </div>` : ''}
-                        ${isRead ? '' : '<strong>'}${escapeHtml(msg.subject || uiT('messages.no_subject', '(No Subject)'))}${isRead ? '' : '</strong>'}${replyCountBadge}
+                        ${isRead ? '' : '<strong>'}${escapeHtml(msg.subject || uiT('messages.no_subject', '(No Subject)'))}${isRead ? '' : '</strong>'}${replyCountBadge}<span class="reaction-badges">${window.Reactions ? Reactions.renderBadges(msg.reactions) : ''}</span>
                         ${toInfo ? `<br><small class="text-muted">${toInfo}</small>` : ''}
                     </td>
                     <td class="message-date clickable-cell" onclick="viewMessage(${msg.id})" style="cursor: pointer;" title="${uiT('ui.common.written_prefix', 'Written:')} ${formatFullDate(msg.date_written)}&#10;${uiT('ui.common.received_prefix', 'Received:')} ${formatFullDate(msg.date_received)}">${formatDate(USE_DATE_FIELD === 'written' ? msg.date_written : msg.date_received)}</td>
@@ -1712,6 +1712,18 @@ function displayMessageContent(message) {
     // Parse message to separate kludge lines from body
     const parsedMessage = parseEchomailMessage(message.message_text || '', message.kludge_lines || '', message.bottom_kludges || null);
     currentMessageData = message;
+
+    if (window.Reactions) {
+        Reactions.mount('#messageReactions', 'echomail', message.id, message.reactions || [], {
+            onUpdate: function (reactions) {
+                const listed = currentMessages.find(m => m.id == message.id && m.type !== 'file');
+                if (listed) {
+                    listed.reactions = reactions;
+                    $('#messagesContainer tr[data-message-id="' + message.id + '"] .reaction-badges').html(Reactions.renderBadges(reactions));
+                }
+            }
+        });
+    }
 
     // Check if sender is already in address book before rendering
     checkAndDisplayEchomailMessage(message, parsedMessage);

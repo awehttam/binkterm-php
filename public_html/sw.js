@@ -1,4 +1,4 @@
-const CACHE_NAME = 'binkcache-v1044';
+const CACHE_NAME = 'binkcache-v1046';
 
 // Static assets to precache
 const staticAssets = [
@@ -17,6 +17,7 @@ const staticAssets = [
     '/css/binkplayer/binkplayer.css',
     '/js/interest-picker.js',
     '/js/netmail.js',
+    '/js/reactions.js',
     '/js/echomail.js',
     '/js/message-list-context-menu.js',
     '/js/chat-page.js',

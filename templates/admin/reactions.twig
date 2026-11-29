@@ -1,0 +1,316 @@
+{% extends "base.twig" %}
+
+{% block title %}{{ t('ui.admin.reactions.page_title') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">{{ t('ui.admin.reactions.heading') }}</h1>
+        <div></div>
+    </div>
+
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i>
+        {{ t('ui.admin.reactions.note_text') }}
+    </div>
+
+    <div id="reactionsAlert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header"><h6 class="mb-0">{{ t('ui.admin.reactions.settings') }}</h6></div>
+                <div class="card-body">
+                    <form id="reactionSettingsForm">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="rsEnabled">
+                            <label class="form-check-label" for="rsEnabled">{{ t('ui.admin.reactions.enabled') }}</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="rsEchomailEnabled">
+                            <label class="form-check-label" for="rsEchomailEnabled">{{ t('ui.admin.reactions.echomail_enabled') }}</label>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="rsFileEnabled">
+                            <label class="form-check-label" for="rsFileEnabled">{{ t('ui.admin.reactions.file_enabled') }}</label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="rsMaxAge">{{ t('ui.admin.reactions.max_age_days') }}</label>
+                            <input type="number" min="0" class="form-control" id="rsMaxAge">
+                            <small class="form-text text-muted">{{ t('ui.admin.reactions.max_age_help') }}</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="rsDisabledAreas">{{ t('ui.admin.reactions.disabled_areas') }}</label>
+                            <select multiple class="form-select" id="rsDisabledAreas" size="8"></select>
+                            <small class="form-text text-muted">{{ t('ui.admin.reactions.disabled_areas_help') }}</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">{{ t('ui.common.save') }}</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header"><h6 class="mb-0">{{ t('ui.admin.reactions.moderate') }}</h6></div>
+                <div class="card-body">
+                    <div class="row g-2 mb-2">
+                        <div class="col-5">
+                            <select class="form-select" id="modTargetType">
+                                <option value="echomail">{{ t('ui.admin.reactions.target_echomail') }}</option>
+                                <option value="file">{{ t('ui.admin.reactions.target_file') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <input type="number" min="1" class="form-control" id="modTargetId" placeholder="{{ t('ui.admin.reactions.target_id') }}">
+                        </div>
+                        <div class="col-3">
+                            <button type="button" class="btn btn-outline-secondary w-100" id="modLoad">{{ t('ui.admin.reactions.show_reactors') }}</button>
+                        </div>
+                    </div>
+                    <div id="modResult"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">{{ t('ui.admin.reactions.types') }}</h6>
+                    <button type="button" class="btn btn-sm btn-primary" id="addTypeBtn"><i class="fas fa-plus"></i> {{ t('ui.admin.reactions.add_type') }}</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>{{ t('ui.admin.reactions.col_key') }}</th>
+                                <th>{{ t('ui.admin.reactions.col_label') }}</th>
+                                <th>{{ t('ui.admin.reactions.col_targets') }}</th>
+                                <th>{{ t('ui.admin.reactions.col_active') }}</th>
+                                <th>{{ t('ui.admin.reactions.col_usage') }}</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="typesBody"></tbody>
+                    </table>
+                </div>
+                <div class="card-body text-muted small" id="noTypesNote" style="display:none;">{{ t('ui.admin.reactions.no_types') }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="typeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="typeForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="typeModalTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="typeId">
+                <div class="mb-3">
+                    <label class="form-label" for="typeKey">{{ t('ui.admin.reactions.col_key') }}</label>
+                    <input type="text" class="form-control" id="typeKey" maxlength="32" pattern="[a-z][a-z0-9_]*" required>
+                    <small class="form-text text-muted">{{ t('ui.admin.reactions.key_help') }}</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="typeLabel">{{ t('ui.admin.reactions.col_label') }}</label>
+                    <input type="text" class="form-control" id="typeLabel" maxlength="64" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="typeIcon">{{ t('ui.admin.reactions.icon') }}</label>
+                    <input type="text" class="form-control" id="typeIcon" maxlength="64" value="fa-thumbs-up" required>
+                    <small class="form-text text-muted">{{ t('ui.admin.reactions.icon_help') }}</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="typeSort">{{ t('ui.admin.reactions.sort_order') }}</label>
+                    <input type="number" class="form-control" id="typeSort" value="0">
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="typeTargetEchomail">
+                    <label class="form-check-label" for="typeTargetEchomail">{{ t('ui.admin.reactions.target_echomail') }}</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="typeTargetFile">
+                    <label class="form-check-label" for="typeTargetFile">{{ t('ui.admin.reactions.target_file') }}</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" id="typeActive" checked>
+                    <label class="form-check-label" for="typeActive">{{ t('ui.admin.reactions.col_active') }}</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="typeSelf">
+                    <label class="form-check-label" for="typeSelf">{{ t('ui.admin.reactions.allow_self_react') }}</label>
+                    <small class="form-text d-block text-muted">{{ t('ui.admin.reactions.allow_self_react_help') }}</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ t('ui.common.cancel') }}</button>
+                <button type="submit" class="btn btn-primary">{{ t('ui.common.save') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let reactionTypes = [];
+
+function uiT(key, fallback, params = {}) {
+    return window.t ? window.t(key, params, fallback) : fallback;
+}
+
+function showReactionsAlert(type, message) {
+    const $a = $('<div class="alert alert-' + type + ' alert-dismissible fade show"></div>').text(message)
+        .append('<button type="button" class="btn-close" data-bs-dismiss="alert"></button>');
+    $('#reactionsAlert').empty().append($a);
+}
+
+function reactionsError(xhr, fallbackKey) {
+    const payload = xhr && xhr.responseJSON ? xhr.responseJSON : {};
+    const fallback = uiT(fallbackKey, 'Request failed');
+    showReactionsAlert('danger', window.getApiErrorMessage ? window.getApiErrorMessage(payload, fallback) : fallback);
+}
+
+function api(method, url, data) {
+    return $.ajax({
+        url: url,
+        method: method,
+        contentType: 'application/json',
+        data: data === undefined ? undefined : JSON.stringify(data),
+        dataType: 'json'
+    });
+}
+
+function loadReactions() {
+    api('GET', '/admin/api/reactions').done(function (res) {
+        $('#rsEnabled').prop('checked', res.settings.enabled);
+        $('#rsEchomailEnabled').prop('checked', res.settings.echomail_enabled);
+        $('#rsFileEnabled').prop('checked', res.settings.file_enabled);
+        $('#rsMaxAge').val(res.settings.max_age_days);
+        const disabled = new Set(res.disabled_area_ids.map(Number));
+        const $sel = $('#rsDisabledAreas').empty();
+        res.areas.forEach(function (a) {
+            const label = a.tag + (a.domain ? '@' + a.domain : '');
+            $sel.append($('<option>').val(a.id).text(label).prop('selected', disabled.has(Number(a.id))));
+        });
+        reactionTypes = res.types;
+        renderTypes();
+    }).fail(function (xhr) { reactionsError(xhr, 'errors.reactions.admin_failed'); });
+}
+
+function renderTypes() {
+    const $body = $('#typesBody').empty();
+    $('#noTypesNote').toggle(reactionTypes.length === 0);
+    reactionTypes.forEach(function (t) {
+        const $tr = $('<tr>');
+        $tr.append($('<td>').append($('<code>').text(t.key)));
+        $tr.append($('<td>').append($('<i>').addClass('fas ' + t.icon + ' me-1')).append(document.createTextNode(t.label)));
+        $tr.append($('<td>').text(t.targets.join(', ')));
+        $tr.append($('<td>').text(t.is_active ? uiT('ui.common.yes', 'Yes') : uiT('ui.common.no', 'No')));
+        $tr.append($('<td>').text(t.usage_count));
+        const $actions = $('<td class="text-nowrap text-end">');
+        $actions.append($('<button type="button" class="btn btn-sm btn-outline-secondary me-1">').html('<i class="fas fa-edit"></i>').on('click', function () { openTypeModal(t); }));
+        $actions.append($('<button type="button" class="btn btn-sm btn-outline-danger">').html('<i class="fas fa-trash"></i>').on('click', function () { deleteType(t); }));
+        $tr.append($actions);
+        $body.append($tr);
+    });
+}
+
+function openTypeModal(t) {
+    const isNew = !t;
+    $('#typeModalTitle').text(isNew ? uiT('ui.admin.reactions.add_type', 'Add Reaction Type') : uiT('ui.admin.reactions.edit_type', 'Edit Reaction Type'));
+    $('#typeId').val(isNew ? '' : t.id);
+    $('#typeKey').val(isNew ? '' : t.key).prop('readonly', !isNew);
+    $('#typeLabel').val(isNew ? '' : t.label);
+    $('#typeIcon').val(isNew ? 'fa-thumbs-up' : t.icon);
+    $('#typeSort').val(isNew ? reactionTypes.length : t.sort_order);
+    $('#typeTargetEchomail').prop('checked', isNew ? true : t.targets.includes('echomail'));
+    $('#typeTargetFile').prop('checked', isNew ? true : t.targets.includes('file'));
+    $('#typeActive').prop('checked', isNew ? true : t.is_active);
+    $('#typeSelf').prop('checked', isNew ? false : t.allow_self_react);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('typeModal')).show();
+}
+
+function deleteType(t) {
+    const msg = uiT('ui.admin.reactions.confirm_delete', 'Delete reaction type "{key}" and its {count} reactions?', { key: t.key, count: t.usage_count });
+    if (!window.confirm(msg)) {
+        return;
+    }
+    api('DELETE', '/admin/api/reactions/types/' + t.id).done(function (res) {
+        reactionTypes = res.types;
+        renderTypes();
+    }).fail(function (xhr) { reactionsError(xhr, 'errors.reactions.admin_failed'); });
+}
+
+$(function () {
+    loadReactions();
+
+    $('#addTypeBtn').on('click', function () { openTypeModal(null); });
+
+    $('#typeForm').on('submit', function (e) {
+        e.preventDefault();
+        const id = $('#typeId').val();
+        const targets = [];
+        if ($('#typeTargetEchomail').is(':checked')) { targets.push('echomail'); }
+        if ($('#typeTargetFile').is(':checked')) { targets.push('file'); }
+        const data = {
+            key: $('#typeKey').val(),
+            label: $('#typeLabel').val(),
+            icon: $('#typeIcon').val(),
+            sort_order: parseInt($('#typeSort').val(), 10) || 0,
+            is_active: $('#typeActive').is(':checked'),
+            allow_self_react: $('#typeSelf').is(':checked'),
+            targets: targets
+        };
+        const req = id ? api('PUT', '/admin/api/reactions/types/' + id, data) : api('POST', '/admin/api/reactions/types', data);
+        req.done(function (res) {
+            bootstrap.Modal.getInstance(document.getElementById('typeModal')).hide();
+            reactionTypes = res.types;
+            renderTypes();
+        }).fail(function (xhr) { reactionsError(xhr, 'errors.reactions.admin_failed'); });
+    });
+
+    $('#reactionSettingsForm').on('submit', function (e) {
+        e.preventDefault();
+        api('POST', '/admin/api/reactions/settings', {
+            settings: {
+                enabled: $('#rsEnabled').is(':checked'),
+                echomail_enabled: $('#rsEchomailEnabled').is(':checked'),
+                file_enabled: $('#rsFileEnabled').is(':checked'),
+                max_age_days: parseInt($('#rsMaxAge').val(), 10) || 0
+            },
+            disabled_area_ids: ($('#rsDisabledAreas').val() || []).map(Number)
+        }).done(function () {
+            showReactionsAlert('success', uiT('ui.admin.reactions.saved_success', 'Reaction settings saved'));
+        }).fail(function (xhr) { reactionsError(xhr, 'errors.reactions.admin_failed'); });
+    });
+
+    $('#modLoad').on('click', function () {
+        const type = $('#modTargetType').val();
+        const id = parseInt($('#modTargetId').val(), 10);
+        if (!id) { return; }
+        api('GET', '/admin/api/reactions/' + type + '/' + id + '/reactors').done(function (res) {
+            const $out = $('#modResult').empty();
+            if (!res.reactors.length) {
+                $out.append($('<div class="text-muted">').text(uiT('ui.admin.reactions.no_reactors', 'No reactions on this item')));
+                return;
+            }
+            const $ul = $('<ul class="list-unstyled mb-2">');
+            res.reactors.forEach(function (r) {
+                $ul.append($('<li>').text(r.username + ' - ' + r.reaction_key));
+            });
+            $out.append($ul).append(
+                $('<button type="button" class="btn btn-sm btn-outline-danger">').text(uiT('ui.admin.reactions.clear_all', 'Clear all reactions')).on('click', function () {
+                    if (!window.confirm(uiT('ui.admin.reactions.confirm_clear', 'Remove all reactions from this item?'))) { return; }
+                    api('DELETE', '/admin/api/reactions/' + type + '/' + id).done(function () {
+                        $out.empty().append($('<div class="text-muted">').text(uiT('ui.admin.reactions.no_reactors', 'No reactions on this item')));
+                        loadReactions();
+                    }).fail(function (xhr) { reactionsError(xhr, 'errors.reactions.admin_failed'); });
+                })
+            );
+        }).fail(function (xhr) { reactionsError(xhr, 'errors.reactions.admin_failed'); });
+    });
+});
+</script>
+{% endblock %}

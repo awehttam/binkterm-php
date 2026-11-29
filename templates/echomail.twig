@@ -497,6 +497,7 @@
                 </div>
             </div>
             <div class="modal-footer">
+                <div id="messageReactions" class="me-auto d-none"></div>
                 <button type="button" class="btn btn-secondary btn-compact-label" data-bs-dismiss="modal">
                     <i class="fas fa-times"></i>
                     <span class="btn-text">{{ t('ui.common.close', {}, locale, ['common']) }}</span>
@@ -863,6 +864,7 @@ window.pgpManagedKeysEnabled = {{ pgp_managed_keys_enabled ? 'true' : 'false' }}
 <script src="/js/file-preview.js"></script>
 <script src="/vendor/openpgp-6.2.2/openpgp.min.js"></script>
 <script src="/js/pgp-message.js"></script>
+<script src="/js/reactions.js"></script>
 <script src="/js/echomail.js"></script>
 <script src="/vendor/marked.min.js"></script>
 {% if ai_assistant_enabled %}
