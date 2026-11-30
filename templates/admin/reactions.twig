@@ -118,7 +118,13 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="typeIcon">{{ t('ui.admin.reactions.icon') }}</label>
-                    <input type="text" class="form-control" id="typeIcon" maxlength="64" value="fa-thumbs-up" required>
+                    <div class="input-group">
+                        <span class="input-group-text"><i id="typeIconPreview" class="fas fa-thumbs-up"></i></span>
+                        <input type="text" class="form-control" id="typeIcon" maxlength="64" value="fa-thumbs-up" required>
+                        <button type="button" class="btn btn-outline-secondary" id="typeIconBrowse" title="{{ t('ui.common.icon_picker.browse') }}">
+                            <i class="fas fa-th"></i>
+                        </button>
+                    </div>
                     <small class="form-text text-muted">{{ t('ui.admin.reactions.icon_help') }}</small>
                 </div>
                 <div class="mb-3">
@@ -153,6 +159,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/js/icon-picker.js"></script>
 <script>
 let reactionTypes = [];
 
@@ -224,6 +231,7 @@ function openTypeModal(t) {
     $('#typeKey').val(isNew ? '' : t.key).prop('readonly', !isNew);
     $('#typeLabel').val(isNew ? '' : t.label);
     $('#typeIcon').val(isNew ? 'fa-thumbs-up' : t.icon);
+    $('#typeIconPreview').attr('class', 'fas ' + $('#typeIcon').val());
     $('#typeSort').val(isNew ? reactionTypes.length : t.sort_order);
     $('#typeTargetEchomail').prop('checked', isNew ? true : t.targets.includes('echomail'));
     $('#typeTargetFile').prop('checked', isNew ? true : t.targets.includes('file'));
@@ -247,6 +255,11 @@ $(function () {
     loadReactions();
 
     $('#addTypeBtn').on('click', function () { openTypeModal(null); });
+
+    $('#typeIconBrowse').on('click', function () { IconPicker.open('typeIcon', 'typeIconPreview'); });
+    $('#typeIcon').on('input', function () {
+        $('#typeIconPreview').attr('class', 'fas ' + $(this).val().trim());
+    });
 
     $('#typeForm').on('submit', function (e) {
         e.preventDefault();

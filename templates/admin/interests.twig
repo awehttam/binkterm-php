@@ -101,7 +101,7 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i id="iconPreview" class="fas fa-layer-group"></i></span>
                                 <input type="text" class="form-control" id="interestIcon" value="fa-layer-group" maxlength="50">
-                                <button type="button" class="btn btn-outline-secondary" onclick="openIconPicker('interestIcon','iconPreview')" title="Browse icons">
+                                <button type="button" class="btn btn-outline-secondary" onclick="IconPicker.open('interestIcon','iconPreview')" title="{{ t('ui.common.icon_picker.browse', {}, 'common') }}">
                                     <i class="fas fa-th"></i>
                                 </button>
                             </div>
@@ -270,12 +270,6 @@
 }
 .echo-pill .remove-pill:hover { opacity:1; }
 
-#iconPickerGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(38px,1fr)); gap:4px; }
-.icon-pick-btn {
-    width:38px; height:38px; padding:0;
-    display:flex; align-items:center; justify-content:center;
-    font-size:1.1rem;
-}
 </style>
 
 <!-- =========================================================
@@ -328,24 +322,7 @@
     </div>
 </div>
 
-<!-- =========================================================
-     Icon Picker Modal
-     ========================================================= -->
-<div class="modal fade" id="iconPickerModal" tabindex="-1" aria-labelledby="iconPickerModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header py-2">
-                <h6 class="modal-title" id="iconPickerModalLabel"><i class="fas fa-icons me-2"></i>Choose an Icon</h6>
-                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body pb-2">
-                <input type="text" class="form-control form-control-sm mb-2" id="iconSearch"
-                       placeholder="Search icons…" oninput="filterIcons(this.value)">
-                <div id="iconPickerGrid" style="max-height:340px;overflow-y:auto;"></div>
-            </div>
-        </div>
-    </div>
-</div>
+<script src="/js/icon-picker.js"></script>
 
 <script>
 const PALETTE = [
@@ -869,7 +846,7 @@ function renderSuggestionCards() {
                             <input type="text" class="form-control" id="${icnId}" value="${escHtml(s.icon)}" maxlength="50"
                                    oninput="updateSuggestionIcon(${idx},this.value)" style="max-width:130px;">
                             <button type="button" class="btn btn-outline-secondary btn-sm"
-                                    onclick="openIconPicker('${icnId}','icnPrevBig_${idx}')" title="Browse icons">
+                                    onclick="IconPicker.open('${icnId}','icnPrevBig_${idx}')" title="${escHtml(window.t('ui.common.icon_picker.browse', {}, 'Browse icons'))}">
                                 <i class="fas fa-th"></i>
                             </button>
                         </div>
@@ -1201,110 +1178,5 @@ function escAttr(str) {
     return String(str).replace(/'/g,"\\'").replace(/"/g,'&quot;');
 }
 
-// ---- Icon picker ---------------------------------------------------------
-
-const ICON_LIST = [
-    // Communication & messaging
-    'fa-comments','fa-comment','fa-envelope','fa-paper-plane','fa-broadcast-tower',
-    'fa-satellite-dish','fa-phone','fa-terminal','fa-server','fa-network-wired',
-    // Computing & tech
-    'fa-desktop','fa-laptop','fa-microchip','fa-cpu','fa-code','fa-bug',
-    'fa-database','fa-hdd','fa-keyboard','fa-mouse','fa-memory','fa-plug',
-    'fa-robot','fa-cogs','fa-tools','fa-wrench','fa-screwdriver','fa-hammer',
-    'fa-linux','fa-windows','fa-apple','fa-android',
-    // Science & space
-    'fa-rocket','fa-satellite','fa-globe','fa-flask','fa-atom','fa-dna',
-    'fa-microscope','fa-star','fa-moon','fa-sun','fa-cloud','fa-cloud-sun',
-    'fa-meteor','fa-temperature-high','fa-wind',
-    // Arts & entertainment
-    'fa-music','fa-headphones','fa-guitar','fa-film','fa-tv','fa-book',
-    'fa-book-open','fa-palette','fa-paint-brush','fa-pen','fa-pencil-alt',
-    'fa-camera','fa-photo-video','fa-images','fa-theater-masks',
-    'fa-gamepad','fa-dice','fa-chess','fa-puzzle-piece',
-    // People & community
-    'fa-users','fa-user-friends','fa-handshake','fa-hands-helping',
-    'fa-comments-dollar','fa-bullhorn','fa-megaphone','fa-vote-yea',
-    'fa-landmark','fa-flag','fa-globe-americas','fa-map-marker-alt',
-    // Nature & outdoors
-    'fa-tree','fa-leaf','fa-seedling','fa-mountain','fa-hiking',
-    'fa-campground','fa-fish','fa-paw','fa-dog','fa-cat','fa-crow',
-    // Food & drink
-    'fa-utensils','fa-coffee','fa-beer','fa-wine-glass','fa-pizza-slice',
-    'fa-hamburger','fa-apple-alt','fa-carrot',
-    // Health & body
-    'fa-heartbeat','fa-heart','fa-medkit','fa-hospital','fa-dumbbell',
-    'fa-running','fa-bicycle','fa-swimmer','fa-spa',
-    // Religion & philosophy
-    'fa-place-of-worship','fa-cross','fa-om','fa-star-of-david','fa-yin-yang',
-    'fa-praying-hands',
-    // Misc & admin
-    'fa-layer-group','fa-th-large','fa-th','fa-sitemap','fa-project-diagram',
-    'fa-shield-alt','fa-lock','fa-key','fa-eye','fa-search',
-    'fa-map','fa-compass','fa-clock','fa-calendar','fa-bell',
-    'fa-tag','fa-tags','fa-bookmark','fa-thumbtack','fa-paperclip',
-    'fa-archive','fa-box','fa-gift','fa-shopping-cart',
-    'fa-dollar-sign','fa-coins','fa-chart-bar','fa-chart-line',
-    'fa-ghost','fa-skull','fa-hat-wizard','fa-magic',
-    'fa-laugh','fa-smile','fa-meh','fa-frown',
-    'fa-question','fa-info-circle','fa-exclamation-circle',
-    'fa-home','fa-building','fa-city','fa-monument',
-    'fa-car','fa-train','fa-plane','fa-ship','fa-motorcycle',
-    'fa-broadcast-tower','fa-podcast','fa-rss',
-    'fa-ham','fa-sitemap','fa-broadcast-tower',
-];
-
-// deduplicate
-const ICONS = [...new Set(ICON_LIST)];
-
-let _iconTargetInput = null;
-let _iconTargetPreview = null;
-
-function openIconPicker(inputId, previewId) {
-    _iconTargetInput   = inputId;
-    _iconTargetPreview = previewId;
-    document.getElementById('iconSearch').value = '';
-    renderIconGrid('');
-    // Mark current selection
-    const current = document.getElementById(inputId)?.value?.trim();
-    document.querySelectorAll('.icon-pick-btn').forEach(btn => {
-        btn.classList.toggle('selected', btn.dataset.icon === current);
-    });
-    new bootstrap.Modal(document.getElementById('iconPickerModal')).show();
-}
-
-function filterIcons(query) {
-    renderIconGrid(query.toLowerCase().trim());
-}
-
-function renderIconGrid(filter) {
-    const current = _iconTargetInput ? (document.getElementById(_iconTargetInput)?.value?.trim() ?? '') : '';
-    const filtered = filter ? ICONS.filter(ic => ic.replace('fa-','').includes(filter)) : ICONS;
-    const grid = document.getElementById('iconPickerGrid');
-    grid.innerHTML = filtered.map(ic =>
-        `<button type="button" class="icon-pick-btn btn btn-sm ${ic===current?'btn-primary':'btn-outline-secondary'}"
-                 data-icon="${ic}" onclick="pickIcon('${ic}')" title="${ic.replace('fa-','')}">
-            <i class="fas ${ic}"></i>
-        </button>`
-    ).join('');
-}
-
-function pickIcon(icon) {
-    if (_iconTargetInput) {
-        document.getElementById(_iconTargetInput).value = icon;
-    }
-    if (_iconTargetPreview) {
-        document.getElementById(_iconTargetPreview).className = 'fas ' + icon;
-    }
-    // Update selection highlight
-    document.querySelectorAll('.icon-pick-btn').forEach(btn => {
-        const active = btn.dataset.icon === icon;
-        btn.classList.toggle('btn-primary', active);
-        btn.classList.toggle('btn-outline-secondary', !active);
-    });
-    // Auto-close after a short delay so the user sees the selection
-    setTimeout(() => {
-        bootstrap.Modal.getInstance(document.getElementById('iconPickerModal'))?.hide();
-    }, 200);
-}
 </script>
 {% endblock %}
