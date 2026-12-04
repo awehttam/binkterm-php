@@ -6,6 +6,7 @@ Make sure you have a current backup of your database and files before upgrading.
 
 - [Summary of Changes](#summary-of-changes)
 - [Reactions](#reactions)
+- [Christmas Theme](#christmas-theme)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -18,6 +19,10 @@ Make sure you have a current backup of your database and files before upgrading.
 - Users can react to echomail messages and files. One reaction type, Upvote, is created by default.
 - A new **Admin -> Reactions** page lets sysops add, edit and remove reaction types, turn reactions on or off, set a maximum age for new reactions, and disable reactions in individual echo areas.
 - The terminal server (telnet and SSH) shows reaction totals in the echomail message list and lets users toggle a reaction from the message viewer.
+
+### Christmas Theme
+
+- A new Christmas theme is available: the Cyberpunk layout recolored in red, green and gold, with a faint snow overlay and a candy-stripe navbar border.
 
 ---
 
@@ -37,6 +42,18 @@ If every reaction type is deleted or deactivated, the reaction controls disappea
 In the terminal server, an echomail message with reactions shows a `(+N)` total in front of its subject in the message list, and the message viewer header shows a `React:` line with the count for each type. Press `U` in the viewer to toggle your reaction; if more than one reaction type is active, a list lets you choose. Reactions on files are not shown in the terminal server.
 
 The migration adds the reaction tables and the Upvote type when `php scripts/setup.php` runs. Reaction settings and types are stored in the database, so they are managed only through **Admin -> Reactions**.
+
+## Christmas Theme
+
+BinktermPHP now includes a Christmas theme, `public_html/css/christmas.css`. It uses the same layout as the Cyberpunk theme with a red, green and gold palette.
+
+The theme is part of the built-in theme list, so installations without a `config/themes.json` file will see it automatically. If your installation has a `config/themes.json` file, the new theme does not appear until you add it there:
+
+```json
+"Christmas": "/css/christmas.css"
+```
+
+Once it is listed, users can pick it in their Settings, and you can make it the default for everyone in **Admin -> Appearance -> Branding -> Default Theme**. A default theme set there takes priority over the `STYLESHEET` value in `.env`.
 
 ## Upgrade Instructions
 
