@@ -1,0 +1,1909 @@
+/* BinkTest Christmas Theme - Cyberpunk Neon with Holiday Colors */
+
+:root {
+    --xmas-red: #e63946;
+    --xmas-red-dim: #b02a37;
+    --xmas-red-bright: #ff7b7b;
+    --xmas-green: #3ddc84;
+    --xmas-green-dim: #2aa862;
+    --xmas-green-bright: #9af5c0;
+    --xmas-snow: #fff1b8;
+    --xmas-gold: #d4af37;
+    --xmas-gold-dim: #a8871f;
+    --xmas-blue: #0b5d3b;
+    --xmas-dark: #04170d;
+    --xmas-dark-light: #0a2a1a;
+    --xmas-dark-lighter: #14402a;
+    --xmas-black: #010a05;
+    --text-color: #e0e0e0;
+    --text-color-muted: #8892b0;
+    --message-bg: #04170d;
+    --message-quote-bg: #0a2a1a;
+    --message-quote-border: #e63946;
+    --border-color: #d4af37;
+    --kludge-bg: #04170d;
+    --kludge-text: #3ddc84;
+}
+
+/* Neon glow animation */
+@keyframes neonPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.85; }
+}
+
+@keyframes glitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 2px); }
+    40% { transform: translate(-2px, -2px); }
+    60% { transform: translate(2px, 2px); }
+    80% { transform: translate(2px, -2px); }
+    100% { transform: translate(0); }
+}
+
+/* Prevent horizontal overflow on mobile.
+   overflow-x must NOT be set on html — doing so turns overflow-y into
+   "auto" on the root element in Chromium, making html the scroll
+   container and allowing the admin dropdown to create a spurious
+   vertical scrollbar. */
+body {
+    overflow-x: hidden;
+    max-width: 100vw;
+}
+
+body {
+    font-family: 'Rajdhani', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, var(--xmas-black) 0%, var(--xmas-dark) 50%, var(--xmas-dark-light) 100%);
+    background-attachment: fixed;
+    color: var(--text-color);
+    min-height: 100vh;
+}
+
+code {
+    color: var(--text-color);
+}
+
+/* Snow overlay effect */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.35) 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(255, 255, 255, 0.2) 1px, transparent 1.5px);
+    background-size: 90px 90px, 140px 140px;
+    background-position: 0 0, 45px 60px;
+    z-index: 9998;
+}
+
+a {
+    color: var(--xmas-green);
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+a:hover {
+    color: var(--xmas-red);
+    text-shadow: 0 0 10px var(--xmas-red), 0 0 20px var(--xmas-red);
+}
+
+.navbar {
+    background: linear-gradient(90deg, var(--xmas-dark) 0%, var(--xmas-dark-light) 50%, var(--xmas-dark) 100%) !important;
+    border-bottom: 2px solid var(--xmas-red);
+    box-shadow: 0 0 20px rgba(230, 57, 70, 0.5), inset 0 -1px 0 var(--xmas-green);
+    border-image: repeating-linear-gradient(90deg, var(--xmas-red) 0 24px, var(--xmas-snow) 24px 32px, var(--xmas-green) 32px 56px, var(--xmas-snow) 56px 64px) 1;
+}
+
+.navbar-brand {
+    font-weight: bold;
+    color: var(--xmas-green) !important;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px var(--xmas-green), 0 0 20px var(--xmas-green);
+}
+
+.navbar-brand i {
+    margin-right: 8px;
+    color: var(--xmas-red);
+}
+
+.nav-link {
+    color: var(--text-color) !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.nav-link:hover {
+    color: var(--xmas-green) !important;
+    text-shadow: 0 0 10px var(--xmas-green);
+}
+
+.nav-link.active {
+    color: var(--xmas-red) !important;
+    text-shadow: 0 0 10px var(--xmas-red);
+}
+
+.dropdown-menu {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-gold);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+}
+
+.dropdown-item {
+    color: var(--text-color);
+    transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold));
+    color: white;
+}
+
+/* Theme-aware popovers */
+.popover {
+    --bs-popover-bg: var(--message-bg);
+    --bs-popover-body-color: var(--text-color);
+    --bs-popover-border-color: var(--border-color);
+    --bs-popover-arrow-border: var(--border-color);
+    --bs-popover-header-bg: var(--message-bg);
+    --bs-popover-header-color: var(--text-color);
+}
+
+.card {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-gold);
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.3), inset 0 0 30px rgba(0, 0, 0, 0.5);
+    margin-bottom: 1rem;
+    border-radius: 0;
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-green), var(--xmas-red));
+}
+
+.card-header {
+    background: linear-gradient(180deg, var(--xmas-dark-light) 0%, var(--xmas-dark) 100%);
+    border-bottom: 1px solid var(--xmas-gold);
+    font-weight: 600;
+    color: var(--xmas-green);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    position: relative;
+}
+
+.card-body {
+    background-color: var(--xmas-dark);
+    color: var(--text-color);
+}
+
+/* Recent updates items */
+.update-item {
+    background-color: var(--xmas-dark-light);
+    border: 1px solid var(--xmas-gold-dim);
+    border-radius: 0;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.update-item h6 {
+    color: var(--text-color);
+}
+
+.update-item p {
+    color: var(--text-color-muted);
+}
+
+.message-item {
+    border-bottom: 1px solid var(--xmas-gold-dim);
+    padding: 12px 0;
+    transition: all 0.3s ease;
+}
+
+.message-item:hover {
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.1), rgba(61, 220, 132, 0.1));
+    border-left: 3px solid var(--xmas-red);
+    padding-left: 10px;
+}
+
+.message-item:last-child {
+    border-bottom: none;
+}
+
+.message-header {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.message-from {
+    font-weight: 600;
+    color: var(--xmas-green);
+    text-shadow: 0 0 5px rgba(61, 220, 132, 0.5);
+}
+
+.message-date {
+    font-size: 0.875em;
+    color: var(--text-color-muted);
+}
+
+.message-subject {
+    font-weight: 500;
+    color: var(--text-color);
+    margin-bottom: 2px;
+}
+
+.message-origin {
+    font-size: 0.8em;
+    color: var(--text-color-muted);
+    font-style: italic;
+}
+
+.fidonet-address {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9em;
+    background-color: var(--xmas-dark-light);
+    padding: 2px 6px;
+    border-radius: 0;
+    border: 1px solid var(--xmas-green-dim);
+    color: var(--xmas-green);
+}
+
+/* Table-based message list styles */
+.message-table {
+    border: 1px solid var(--xmas-gold);
+}
+
+.message-table thead th {
+    background: linear-gradient(180deg, var(--xmas-gold) 0%, var(--xmas-gold-dim) 100%);
+    color: white;
+    border: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    letter-spacing: 1px;
+    padding: 12px 8px;
+    vertical-align: middle;
+}
+
+.message-table tbody td {
+    border-top: 1px solid var(--xmas-gold-dim);
+    padding: 12px 8px;
+    vertical-align: top;
+    color: var(--text-color);
+    background-color: var(--xmas-dark);
+}
+
+.message-row {
+    transition: all 0.3s ease;
+}
+
+.message-row:hover {
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.15), rgba(61, 220, 132, 0.15)) !important;
+}
+
+/* Override Bootstrap table-hover */
+.table-hover > tbody > tr:hover > * {
+    color: var(--xmas-green) !important;
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.15), rgba(61, 220, 132, 0.15)) !important;
+}
+
+.table-hover > tbody > tr:hover {
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.15), rgba(61, 220, 132, 0.15)) !important;
+}
+
+.message-table .message-from {
+    font-weight: 600;
+    color: var(--xmas-green);
+}
+
+.message-table .message-address {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    background-color: var(--xmas-dark-light);
+    padding: 2px 6px;
+    border-radius: 0;
+    display: inline-block;
+    color: var(--xmas-snow);
+    border: 1px solid var(--xmas-gold-dim);
+}
+
+.message-table .message-subject {
+    font-weight: 500;
+    color: var(--text-color);
+    line-height: 1.4;
+}
+
+.message-table .message-date {
+    font-size: 0.875rem;
+    color: var(--text-color-muted);
+    white-space: nowrap;
+}
+
+.message-table .echoarea-tag {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold));
+    color: white;
+    padding: 2px 6px;
+    border-radius: 0;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+/* Responsive table adjustments */
+@media (max-width: 768px) {
+    .message-table thead th {
+        font-size: 0.75rem;
+        padding: 8px 4px;
+    }
+
+    .message-table tbody td {
+        padding: 8px 4px;
+        font-size: 0.875rem;
+    }
+
+    .message-table .message-subject {
+        font-size: 0.875rem;
+    }
+}
+
+.echoarea-tag {
+    background: linear-gradient(90deg, var(--xmas-green), var(--xmas-blue));
+    color: white;
+    font-size: 0.75em;
+    padding: 2px 6px;
+    border-radius: 0;
+    text-transform: uppercase;
+}
+
+.netmail-indicator {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold));
+    color: white;
+    font-size: 0.75em;
+    padding: 2px 6px;
+    border-radius: 0;
+}
+
+.compose-form {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-gold);
+    border-radius: 0;
+    padding: 20px;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+}
+
+.compose-form .form-label {
+    font-weight: 600;
+    color: var(--xmas-green);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.compose-form textarea {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.4;
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border: 1px solid var(--xmas-gold-dim);
+    border-radius: 0;
+}
+
+.compose-form textarea:focus {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border-color: var(--xmas-green);
+    box-shadow: 0 0 15px rgba(61, 220, 132, 0.5);
+}
+
+.compose-form textarea:disabled {
+    background-color: var(--xmas-dark);
+    color: var(--text-color-muted);
+    border-color: var(--xmas-dark-lighter);
+    opacity: 0.7;
+}
+
+/* Form controls */
+.form-control {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border: 1px solid var(--xmas-gold-dim);
+    border-radius: 0;
+}
+
+.form-control:focus {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border-color: var(--xmas-green);
+    box-shadow: 0 0 15px rgba(61, 220, 132, 0.5);
+}
+
+.form-control::placeholder {
+    color: var(--text-color-muted);
+}
+
+.form-control[type="date"],
+.form-control[type="datetime-local"],
+.form-control[type="time"] {
+    color-scheme: dark;
+}
+
+.form-control[type="date"]::-webkit-calendar-picker-indicator,
+.form-control[type="datetime-local"]::-webkit-calendar-picker-indicator,
+.form-control[type="time"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.85;
+}
+
+.form-text {
+    color: var(--text-color-muted);
+}
+
+.form-control:disabled,
+.form-control[readonly] {
+    background-color: var(--xmas-dark);
+    color: var(--text-color-muted);
+    border-color: var(--xmas-dark-lighter);
+    opacity: 0.7;
+}
+
+.form-select {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border: 1px solid var(--xmas-gold-dim);
+    border-radius: 0;
+}
+
+.form-select:focus {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border-color: var(--xmas-green);
+    box-shadow: 0 0 15px rgba(61, 220, 132, 0.5);
+}
+
+.form-select:disabled {
+    background-color: var(--xmas-dark);
+    color: var(--text-color-muted);
+    border-color: var(--xmas-dark-lighter);
+    opacity: 0.7;
+}
+
+.share-message-modal .form-control,
+.share-message-modal .form-select {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border-color: var(--xmas-gold-dim);
+}
+
+.share-message-modal .form-control:focus,
+.share-message-modal .form-select:focus {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+}
+
+.share-message-modal .form-control::placeholder {
+    color: var(--text-color-muted);
+    opacity: 1;
+}
+
+.share-message-modal .form-control[readonly] {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border-color: var(--xmas-gold-dim);
+    opacity: 1;
+}
+
+.share-message-modal .text-muted {
+    color: var(--text-color-muted) !important;
+}
+
+.share-message-modal .alert-secondary {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+    border-color: var(--xmas-gold-dim);
+}
+
+.share-message-modal .copy-other-share-btn {
+    background-color: transparent;
+    color: var(--text-color);
+    border-color: var(--xmas-gold-dim);
+}
+
+.share-message-modal .copy-other-share-btn:hover,
+.share-message-modal .copy-other-share-btn:focus {
+    background-color: var(--xmas-dark);
+    color: var(--xmas-green);
+    border-color: var(--xmas-green);
+}
+
+.btn-fidonet {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold));
+    border: none;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+    border-radius: 0;
+    transition: all 0.3s ease;
+}
+
+.btn-fidonet:hover {
+    background: linear-gradient(90deg, var(--xmas-red-bright), var(--xmas-gold));
+    color: white;
+    box-shadow: 0 0 20px rgba(230, 57, 70, 0.7);
+    transform: translateY(-2px);
+}
+
+.btn-primary {
+    background: linear-gradient(90deg, var(--xmas-green), var(--xmas-blue));
+    border: none;
+    color: white;
+    border-radius: 0;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(90deg, var(--xmas-green-bright), var(--xmas-green));
+    color: white;
+    box-shadow: 0 0 20px rgba(61, 220, 132, 0.7);
+}
+
+.btn-secondary {
+    background-color: var(--xmas-dark-lighter);
+    border: 1px solid var(--xmas-gold);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+.btn-secondary:hover {
+    background-color: var(--xmas-gold-dim);
+    border-color: var(--xmas-gold);
+    color: white;
+}
+
+.btn-outline-secondary {
+    border: 1px solid var(--xmas-gold);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+.btn-outline-secondary:hover {
+    background: linear-gradient(90deg, var(--xmas-gold-dim), var(--xmas-gold));
+    color: white;
+}
+
+.btn-outline-primary {
+    border: 1px solid var(--xmas-green);
+    color: var(--xmas-green);
+    border-radius: 0;
+}
+
+.btn-outline-primary:hover {
+    background: linear-gradient(90deg, var(--xmas-green-dim), var(--xmas-green));
+    color: var(--xmas-dark);
+}
+
+.btn-danger {
+    background: linear-gradient(90deg, #dc3545, #a71d2a);
+    border: none;
+    color: white;
+    border-radius: 0;
+}
+
+.btn-danger:hover {
+    background: linear-gradient(90deg, #e35d6a, #dc3545);
+    box-shadow: 0 0 15px rgba(220, 53, 69, 0.7);
+}
+
+.btn-success {
+    background: linear-gradient(90deg, var(--xmas-green), #2aa862);
+    border: none;
+    color: var(--xmas-dark);
+    border-radius: 0;
+}
+
+.btn-warning {
+    background: linear-gradient(90deg, var(--xmas-snow), #d4af37);
+    border: none;
+    color: var(--xmas-dark);
+    border-radius: 0;
+}
+
+.status-indicator {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+.status-online {
+    background-color: var(--xmas-green);
+    box-shadow: 0 0 10px var(--xmas-green);
+    animation: neonPulse 2s infinite;
+}
+
+.status-offline {
+    background-color: var(--text-color-muted);
+}
+
+.status-error {
+    background-color: var(--xmas-red);
+    box-shadow: 0 0 10px var(--xmas-red);
+}
+
+.node-list .card-body {
+    padding: 0;
+}
+
+.node-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--xmas-gold-dim);
+    color: var(--text-color);
+    transition: all 0.3s ease;
+}
+
+.node-item:hover {
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.1), transparent);
+    border-left: 3px solid var(--xmas-red);
+}
+
+.node-item:last-child {
+    border-bottom: none;
+}
+
+.node-address {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    color: var(--xmas-snow);
+    text-shadow: 0 0 5px rgba(255, 241, 184, 0.5);
+}
+
+.node-system {
+    font-weight: 500;
+    margin-bottom: 2px;
+    color: var(--text-color);
+}
+
+.node-item.bg-primary .node-address,
+.node-item.bg-primary .node-system {
+    color: #fff;
+    text-shadow: none;
+}
+
+.node-item.bg-primary .badge {
+    background-color: rgba(255, 255, 255, 0.9) !important;
+    color: #333 !important;
+}
+
+.node-sysop {
+    color: var(--text-color-muted);
+    font-size: 0.9em;
+}
+
+.footer {
+    margin-top: auto;
+    padding: 20px 0;
+    background: linear-gradient(180deg, var(--xmas-dark) 0%, var(--xmas-black) 100%);
+    border-top: 2px solid var(--xmas-gold);
+    color: var(--text-color-muted);
+}
+
+.loading-spinner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+    color: var(--xmas-green);
+}
+
+.error-message {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-red);
+    color: var(--xmas-red);
+    padding: 12px;
+    border-radius: 0;
+    margin: 10px 0;
+    box-shadow: 0 0 10px rgba(230, 57, 70, 0.3);
+}
+
+.success-message {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-green);
+    color: var(--xmas-green);
+    padding: 12px;
+    border-radius: 0;
+    margin: 10px 0;
+    box-shadow: 0 0 10px rgba(61, 220, 132, 0.3);
+}
+
+/* Kludge lines styling */
+.kludge-lines {
+    font-family: 'Courier New', monospace;
+    border-radius: 0;
+    border: 1px solid var(--xmas-gold-dim);
+    background-color: var(--xmas-dark);
+}
+
+.kludge-lines pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    color: var(--xmas-green);
+    background-color: var(--xmas-dark);
+    line-height: 1.2;
+}
+
+.message-headers {
+    background-color: var(--xmas-dark-light);
+    border: 1px solid var(--xmas-gold-dim);
+    border-radius: 0;
+    padding: 15px;
+}
+
+.message-headers h6 {
+    color: var(--xmas-green);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+#toggleHeaders {
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+    background-color: var(--xmas-dark-lighter);
+    border-color: var(--xmas-gold);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+#toggleHeaders:hover {
+    background: linear-gradient(90deg, var(--xmas-gold-dim), var(--xmas-gold));
+    border-color: var(--xmas-gold);
+    color: white;
+}
+
+/* Animation for kludge line toggle */
+#kludgeContainer {
+    overflow: hidden;
+    transition: height 0.3s ease;
+}
+
+/* Echo area management styles */
+.echoarea-color-selector {
+    border-radius: 0;
+    transition: border-left 0.2s ease;
+}
+
+.color-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+    border: 1px solid var(--xmas-gold);
+}
+
+@media (max-width: 768px) {
+    .message-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .message-date {
+        margin-top: 4px;
+    }
+
+    .compose-form {
+        padding: 15px;
+    }
+
+    .message-headers {
+        padding: 10px;
+    }
+
+    .kludge-lines pre {
+        font-size: 0.8rem;
+    }
+
+    #toggleHeaders {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+    }
+}
+
+/* Mobile-friendly message formatting */
+.message-formatted {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.2;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    color: var(--text-color);
+}
+
+.message-paragraph {
+    margin-bottom: 0.75rem;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+}
+
+.message-line {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    display: inline;
+}
+
+.message-quote {
+    border-left: 3px solid var(--xmas-red);
+    padding-left: 1rem;
+    margin: 0;
+    background-color: var(--xmas-dark-light);
+    border-radius: 0;
+}
+
+.quote-line {
+    margin-bottom: 0.25rem;
+    color: var(--text-color-muted);
+    font-style: italic;
+}
+
+/* Multi-level quote coloring - christmas theme */
+.quote-level-1 {
+    color: #3ddc84;  /* Green */
+    font-style: normal;
+}
+
+.quote-level-2 {
+    color: #f2f2f2;  /* Snow white */
+    font-style: normal;
+}
+
+.quote-level-3 {
+    color: #ff7b7b;  /* Soft red */
+    font-style: normal;
+}
+
+.quote-level-4 {
+    color: #f0c040;  /* Gold */
+    font-style: normal;
+}
+
+.message-signature {
+    color: var(--text-color-muted);
+    font-size: 0.9em;
+    margin-bottom: 0.5rem;
+}
+
+.message-signature-separator {
+    color: var(--text-color-muted);
+    margin: 1rem 0 0.5rem 0;
+    font-family: monospace;
+}
+
+.message-preformatted {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-gold-dim);
+    border-radius: 0;
+    padding: 1rem;
+    font-family: 'Courier New', Monaco, Consolas, monospace;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    overflow-x: auto;
+    color: var(--text-color);
+}
+
+/* Markdown heading borders in message bodies */
+.message-text h1 {
+    border-bottom: 3px double var(--border-color);
+    padding-bottom: 0.3em;
+    margin-bottom: 0.75em;
+}
+
+.message-text h2 {
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.3em;
+    margin-bottom: 0.75em;
+}
+
+/* Legacy message text styles */
+.message-text pre {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-gold-dim);
+    border-radius: 0;
+    padding: 1rem;
+    font-family: 'Courier New', Monaco, Consolas, monospace;
+    font-size: 16px;
+    line-height: 1.2;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    overflow-x: auto;
+    color: var(--text-color);
+}
+
+@media (max-width: 768px) {
+    .message-formatted {
+        font-size: 16px;
+        line-height: 1.2;
+    }
+
+    .message-paragraph {
+        margin-bottom: 1rem;
+    }
+
+    .message-quote {
+        padding-left: 0.75rem;
+    }
+
+    .message-preformatted {
+        font-size: 14px;
+        padding: 0.75rem;
+    }
+
+    .message-text pre {
+        font-size: 14px;
+        padding: 0.75rem;
+    }
+
+    .quote-line {
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 576px) {
+    .message-formatted {
+        font-size: 16px;
+        line-height: 1.2;
+    }
+
+    .message-preformatted {
+        font-size: 13px;
+        padding: 0.5rem;
+    }
+
+    .message-text pre {
+        font-size: 13px;
+        padding: 0.5rem;
+    }
+
+    .message-quote {
+        padding-left: 0.5rem;
+        border-left-width: 2px;
+    }
+}
+
+/* Bootstrap overrides for christmas theme */
+.table {
+    color: var(--text-color);
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+}
+
+.modal-content {
+    background-color: var(--xmas-dark);
+    border: 1px solid var(--xmas-gold);
+    color: var(--text-color);
+    border-radius: 0;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.5);
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--xmas-gold-dim);
+    background: linear-gradient(180deg, var(--xmas-dark-light) 0%, var(--xmas-dark) 100%);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--xmas-gold-dim);
+}
+
+.modal-title {
+    color: var(--xmas-green);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.btn-close {
+    filter: invert(1);
+}
+
+.alert-info {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-green);
+    color: var(--xmas-green);
+    border-radius: 0;
+}
+
+.alert-warning {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-snow);
+    color: var(--xmas-snow);
+    border-radius: 0;
+}
+
+.alert-danger {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-red);
+    color: var(--xmas-red);
+    border-radius: 0;
+}
+
+.alert-success {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-green);
+    color: var(--xmas-green);
+    border-radius: 0;
+}
+
+.alert-primary {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-gold);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+.alert-primary .alert-heading {
+    color: var(--xmas-green);
+}
+
+.badge {
+    border-radius: 0;
+}
+
+.badge.bg-primary {
+    background: linear-gradient(90deg, var(--xmas-green), var(--xmas-blue)) !important;
+    color: white;
+}
+
+.badge.bg-secondary {
+    background-color: var(--xmas-dark-lighter) !important;
+    color: var(--text-color);
+}
+
+.badge.bg-success {
+    background: linear-gradient(90deg, var(--xmas-green), #2aa862) !important;
+    color: var(--xmas-dark);
+}
+
+.badge.bg-warning {
+    background: linear-gradient(90deg, var(--xmas-snow), #d4af37) !important;
+    color: var(--xmas-dark);
+}
+
+.badge.bg-danger {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-red-dim)) !important;
+    color: white;
+}
+
+.badge.bg-info {
+    background: linear-gradient(90deg, var(--xmas-gold), var(--xmas-gold-dim)) !important;
+    color: white;
+}
+
+.text-muted {
+    color: var(--text-color-muted) !important;
+}
+
+.text-primary {
+    color: var(--xmas-green) !important;
+}
+
+.text-danger {
+    color: var(--xmas-red) !important;
+}
+
+.text-success {
+    color: var(--xmas-green) !important;
+}
+
+.text-warning {
+    color: var(--xmas-snow) !important;
+}
+
+.bg-light {
+    background-color: var(--xmas-dark-light) !important;
+}
+
+.bg-dark {
+    background-color: var(--xmas-dark) !important;
+}
+
+.border {
+    border-color: var(--xmas-gold-dim) !important;
+}
+
+/* Pagination */
+.page-link {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-gold-dim);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+.page-link:hover {
+    background: linear-gradient(90deg, var(--xmas-gold-dim), var(--xmas-gold));
+    border-color: var(--xmas-gold);
+    color: white;
+}
+
+.page-item.active .page-link {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold));
+    border-color: var(--xmas-red);
+    color: white;
+}
+
+.page-item.disabled .page-link {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-dark-lighter);
+    color: var(--text-color-muted);
+}
+
+/* List groups */
+.list-group-item {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-gold-dim);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+.list-group-item:hover,
+.list-group-item-action:hover,
+.list-group-item-action:focus {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+}
+
+.list-group-item.active {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold));
+    border-color: var(--xmas-red);
+    color: white;
+}
+
+/* Breadcrumb */
+.breadcrumb {
+    background-color: var(--xmas-dark-light);
+    border-radius: 0;
+}
+
+.breadcrumb-item a {
+    color: var(--xmas-green);
+    text-shadow: 0 0 6px var(--xmas-green);
+}
+
+.breadcrumb-item.active {
+    color: var(--text-color);
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+    color: var(--xmas-green-dim);
+}
+
+/* Cursor styling for inputs */
+input:focus, textarea:focus {
+    caret-color: var(--xmas-green);
+}
+
+/* Custom scrollbar for webkit browsers */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--xmas-dark);
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--xmas-gold), var(--xmas-red));
+    border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, var(--xmas-red), var(--xmas-gold));
+}
+
+/* Selection color */
+::selection {
+    background-color: var(--xmas-red);
+    color: white;
+}
+
+/* Bootstrap table overrides */
+.table-light {
+    background-color: var(--xmas-dark-lighter) !important;
+    color: var(--text-color) !important;
+}
+
+.table-light > td,
+.table-light > th {
+    background-color: var(--xmas-dark-lighter) !important;
+    color: var(--text-color) !important;
+}
+
+.table > :not(caption) > * > * {
+    background-color: var(--xmas-dark);
+    color: var(--text-color);
+}
+
+.table-responsive {
+    background-color: var(--xmas-dark);
+}
+
+/* Message row styling for christmas theme */
+.message-row.table-light {
+    background-color: var(--xmas-dark-lighter) !important;
+}
+
+.message-row.table-light td {
+    background-color: var(--xmas-dark-lighter) !important;
+    color: var(--text-color) !important;
+}
+
+.message-row.table-light strong {
+    color: var(--xmas-green) !important;
+}
+
+.message-row:not(.table-light) {
+    opacity: 0.85;
+}
+
+.message-row:hover td {
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.15), rgba(61, 220, 132, 0.15)) !important;
+}
+
+/* Threading styles for christmas */
+.thread-root {
+    border-left: 3px solid var(--xmas-red) !important;
+    background-color: rgba(230, 57, 70, 0.1) !important;
+}
+
+.thread-level-1 {
+    border-left: 2px solid var(--xmas-green) !important;
+    background-color: rgba(61, 220, 132, 0.05) !important;
+}
+
+.thread-level-2 {
+    border-left: 2px solid var(--xmas-gold) !important;
+    background-color: rgba(212, 175, 55, 0.05) !important;
+}
+
+.thread-level-3 {
+    border-left: 2px solid var(--xmas-snow) !important;
+    background-color: rgba(255, 241, 184, 0.05) !important;
+}
+
+.thread-level-4, .thread-level-5, .thread-level-6, .thread-level-7, .thread-level-8, .thread-level-9 {
+    border-left: 2px solid var(--xmas-red-dim) !important;
+    background-color: rgba(176, 42, 55, 0.05) !important;
+}
+
+.thread-root:hover {
+    background-color: rgba(230, 57, 70, 0.2) !important;
+}
+
+.thread-reply:hover {
+    background-color: rgba(61, 220, 132, 0.1) !important;
+}
+
+/* Search highlight for christmas */
+.search-highlight {
+    background-color: var(--xmas-snow) !important;
+    color: var(--xmas-dark) !important;
+}
+
+/* Address book entry styling */
+.address-book-entry {
+    background-color: var(--xmas-dark) !important;
+    border-color: var(--xmas-gold-dim) !important;
+    border-radius: 0 !important;
+}
+
+.address-book-entry:hover {
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.1), rgba(61, 220, 132, 0.1)) !important;
+    border-color: var(--xmas-red) !important;
+}
+
+/* Accordion for christmas */
+.accordion {
+    background-color: var(--xmas-dark);
+}
+
+.accordion-item {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-gold-dim);
+    border-radius: 0;
+}
+
+.accordion-button {
+    background-color: var(--xmas-dark);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+.accordion-button:not(.collapsed) {
+    background: linear-gradient(90deg, var(--xmas-dark-light), var(--xmas-dark));
+    color: var(--xmas-green);
+    box-shadow: none;
+}
+
+.accordion-button:focus {
+    box-shadow: 0 0 0 0.25rem rgba(61, 220, 132, 0.25);
+    border-color: var(--xmas-green);
+}
+
+.accordion-button::after {
+    filter: invert(1);
+}
+
+.accordion-body {
+    background-color: var(--xmas-dark);
+    color: var(--text-color);
+}
+
+/* Nav tabs for christmas */
+.nav-tabs {
+    border-bottom-color: var(--xmas-gold-dim);
+}
+
+.nav-tabs .nav-link {
+    color: var(--text-color);
+    border-color: transparent;
+    border-radius: 0;
+}
+
+.nav-tabs .nav-link:hover {
+    border-color: var(--xmas-gold-dim) var(--xmas-gold-dim) var(--xmas-gold-dim);
+    color: var(--xmas-green);
+}
+
+.nav-tabs .nav-link.active {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-red) var(--xmas-red) var(--xmas-dark);
+    color: var(--xmas-red);
+}
+
+.card-header-tabs {
+    border-bottom-color: var(--xmas-gold-dim);
+}
+
+/* Card footer for christmas */
+.card-footer {
+    background-color: var(--xmas-dark-light);
+    border-top-color: var(--xmas-gold-dim);
+}
+
+/* Spinner for christmas */
+.fa-spinner {
+    color: var(--xmas-green);
+}
+
+/* Input group for christmas */
+.input-group-text {
+    background-color: var(--xmas-dark-light);
+    border-color: var(--xmas-gold-dim);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+/* Definition list styling */
+dt {
+    color: var(--xmas-green);
+}
+
+dd {
+    color: var(--text-color-muted);
+}
+
+/* Small/muted text overrides */
+small, .small {
+    color: var(--text-color-muted) !important;
+}
+
+.font-monospace {
+    color: var(--xmas-snow);
+}
+
+/* Ensure all text in tables is properly themed */
+.message-table td,
+.message-table th {
+    color: var(--text-color);
+}
+
+.message-table .text-muted {
+    color: var(--text-color-muted) !important;
+}
+
+.message-table strong {
+    color: var(--xmas-green);
+}
+
+/* Ensure proper background on card bodies */
+.card .card-body {
+    background-color: var(--xmas-dark) !important;
+}
+
+/* Override any white backgrounds */
+.bg-white {
+    background-color: var(--xmas-dark) !important;
+}
+
+/* Ensure echoarea list has proper background */
+#echoareasList,
+#mobileEchoareasList {
+    background-color: var(--xmas-dark);
+}
+
+#echoareasList .list-group-item,
+#mobileEchoareasList .list-group-item {
+    background-color: var(--xmas-dark);
+    border-color: var(--xmas-gold-dim);
+    color: var(--text-color);
+    border-radius: 0;
+}
+
+#echoareasList .list-group-item:hover,
+#mobileEchoareasList .list-group-item:hover {
+    background: linear-gradient(90deg, rgba(230, 57, 70, 0.1), transparent);
+}
+
+#echoareasList .list-group-item.active,
+#mobileEchoareasList .list-group-item.active {
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold));
+    border-color: var(--xmas-red);
+    color: white;
+}
+
+/* Override table tbody background */
+.table tbody {
+    background-color: var(--xmas-dark);
+}
+
+tbody, td, tfoot, th, thead, tr {
+    border-color: var(--xmas-gold-dim);
+}
+
+/* Glowing focus effect for interactive elements */
+.btn:focus, .form-control:focus, .form-select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--xmas-green), 0 0 15px rgba(61, 220, 132, 0.4);
+}
+
+/* Neon text utility classes */
+.neon-pink {
+    color: var(--xmas-red);
+    text-shadow: 0 0 10px var(--xmas-red), 0 0 20px var(--xmas-red);
+}
+
+.neon-cyan {
+    color: var(--xmas-green);
+    text-shadow: 0 0 10px var(--xmas-green), 0 0 20px var(--xmas-green);
+}
+
+.neon-yellow {
+    color: var(--xmas-snow);
+    text-shadow: 0 0 10px var(--xmas-snow), 0 0 20px var(--xmas-snow);
+}
+
+/* Message header full (expanded view) */
+.message-header-full {
+    background-color: var(--xmas-dark-light) !important;
+    border: 1px solid var(--xmas-gold-dim) !important;
+    border-radius: 0 !important;
+    color: var(--text-color) !important;
+}
+
+.form-text {
+    margin-top: .25rem;
+    font-size: .875em;
+    color: var(--text-color-muted);
+}
+
+/* Form check styling */
+.form-check {
+    background-color: transparent !important;
+}
+
+.form-check-input {
+    background-color: var(--xmas-dark-light);
+    border-color: var(--xmas-gold-dim);
+}
+
+.form-check-input:checked {
+    background-color: var(--xmas-green);
+    border-color: var(--xmas-green);
+}
+
+.form-check-label {
+    color: var(--text-color);
+}
+
+/* Expanded message modal on desktop */
+@media (min-width: 992px) {
+    .modal-dialog.modal-message-reader {
+        --bs-modal-width: 1200px;
+    }
+}
+
+/* Fullscreen modal: strip Bootstrap's scrollbar-compensation padding so the
+   dialog truly fills the viewport with no gap on any edge. */
+.modal:has(.modal-dialog.modal-fullscreen) {
+    padding: 0 !important;
+}
+
+/* Echolist page - Cyberpunk theme overrides */
+#echolist-page .forums-table {
+    background: var(--xmas-dark-light);
+    border-color: var(--xmas-gold);
+}
+
+#echolist-page .forum-item {
+    border-bottom-color: var(--xmas-gold-dim);
+}
+
+#echolist-page .forum-item:hover {
+    background-color: rgba(212, 175, 55, 0.1);
+}
+
+#echolist-page .forum-title {
+    color: var(--text-color);
+}
+
+#echolist-page .forum-title-link {
+    color: var(--xmas-green);
+}
+
+#echolist-page .forum-title-link:hover {
+    color: var(--xmas-green-bright);
+}
+
+#echolist-page .forum-desc {
+    color: var(--text-color-muted);
+}
+
+#echolist-page .forum-mod {
+    color: var(--text-color-muted);
+}
+
+#echolist-page .stat-number {
+    color: var(--xmas-red-bright);
+}
+
+#echolist-page .stat-label {
+    color: var(--text-color-muted);
+}
+
+#echolist-page .lastpost-subject {
+    color: var(--text-color);
+}
+
+#echolist-page .lastpost-by {
+    color: var(--text-color-muted);
+}
+
+#echolist-page .lastpost-time {
+    color: var(--text-color-muted);
+}
+
+#echolist-page .stat-box h5 {
+    color: var(--xmas-red-bright);
+}
+
+#echolist-page .stat-box small {
+    color: var(--text-color-muted);
+}
+
+#echolist-page .empty-state,
+#echolist-page .loading {
+    color: var(--text-color-muted);
+}
+
+@media (max-width: 575.98px) {
+    #echolist-page .forum-stats-cell {
+        border-top-color: var(--xmas-gold-dim);
+    }
+}
+
+/* Message Reader: scrollable body mode */
+/* Remove modal-body top padding so there is no gap above the sticky header */
+.message-reader-scrollable .modal-body {
+    padding-top: 0;
+}
+.message-reader-scrollable .message-header-full {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -1rem 1rem;
+    padding: 1rem 1rem 0.75rem;
+}
+
+/* Markdown Editor */
+.md-editor-wrapper {
+    border-color: var(--xmas-green-dim);
+}
+
+.md-editor-toolbar {
+    background-color: var(--xmas-dark-light);
+    border-bottom-color: var(--xmas-green-dim);
+}
+
+.md-editor-textarea {
+    background-color: var(--xmas-dark-light);
+    color: var(--text-color);
+}
+
+.md-preview-pane {
+    background-color: var(--xmas-dark);
+    color: var(--text-color);
+}
+
+.md-image-picker-thumb.selected {
+    border-color: var(--xmas-green);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--xmas-green) 25%, transparent);
+}
+
+.md-image-placeholder {
+    border-color: var(--xmas-green-dim);
+    color: var(--xmas-green-dim);
+}
+
+.md-image-placeholder .md-image-load:hover {
+    color: var(--text-color);
+}
+
+/* StyleCodes (MARKUP: StyleCodes 1.0) */
+.sc-inverse {
+    filter: invert(1);
+}
+
+/* Bootstrap contextual table rows — override bright backgrounds for dark theme */
+.table-warning, .table-warning > td, .table-warning > th {
+    --bs-table-color: var(--text-color);
+    --bs-table-bg: rgba(255, 241, 184, 0.12);
+    --bs-table-striped-bg: rgba(255, 241, 184, 0.18);
+    --bs-table-striped-color: var(--text-color);
+    --bs-table-active-bg: rgba(255, 241, 184, 0.20);
+    --bs-table-hover-bg: rgba(255, 241, 184, 0.20);
+    background-color: rgba(255, 241, 184, 0.12) !important;
+    color: var(--text-color) !important;
+}
+.table-danger, .table-danger > td, .table-danger > th {
+    --bs-table-color: var(--text-color);
+    --bs-table-bg: rgba(230, 57, 70, 0.15);
+    --bs-table-striped-bg: rgba(230, 57, 70, 0.22);
+    --bs-table-striped-color: var(--text-color);
+    --bs-table-active-bg: rgba(230, 57, 70, 0.25);
+    --bs-table-hover-bg: rgba(230, 57, 70, 0.25);
+    background-color: rgba(230, 57, 70, 0.15) !important;
+    color: var(--text-color) !important;
+}
+.table-secondary, .table-secondary > td, .table-secondary > th {
+    --bs-table-color: var(--text-color);
+    --bs-table-bg: rgba(212, 175, 55, 0.15);
+    --bs-table-striped-bg: rgba(212, 175, 55, 0.22);
+    --bs-table-striped-color: var(--text-color);
+    --bs-table-active-bg: rgba(212, 175, 55, 0.22);
+    --bs-table-hover-bg: rgba(212, 175, 55, 0.22);
+    background-color: rgba(212, 175, 55, 0.15) !important;
+    color: var(--text-color) !important;
+}
+
+/* Accordion */
+.accordion-item {
+    background-color: var(--xmas-dark-light);
+    border-color: var(--xmas-gold);
+}
+
+.accordion-button {
+    background-color: var(--xmas-dark);
+    color: var(--xmas-green);
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: var(--xmas-dark-light);
+    color: var(--xmas-green-bright);
+    box-shadow: none;
+}
+
+.accordion-button:focus {
+    box-shadow: 0 0 0 0.25rem rgba(212, 175, 55, 0.25);
+    border-color: var(--xmas-gold);
+}
+
+.accordion-button::after {
+    filter: invert(1) sepia(1) saturate(3) hue-rotate(200deg);
+}
+
+.accordion-body {
+    background-color: var(--xmas-dark);
+    color: var(--text-color);
+}
+
+/* Disabled dropdown items — grayed out but readable */
+.dropdown-item-locked { color: #888 !important; pointer-events: auto; cursor: not-allowed; }
+
+/* Loading blur — applied via setSettingsLoading() in app.js */
+.settings-loading {
+    filter: blur(4px);
+    pointer-events: none;
+    user-select: none;
+    transition: filter 0.2s ease;
+}
+
+.settings-loading-spinner {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1080;
+    background: rgba(0, 0, 0, 0.75);
+    border-radius: 50%;
+    width: 4rem;
+    height: 4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+
+/* Today's Callers table */
+.callers-table th {
+    border-bottom-color: var(--theme-border, var(--bs-border-color));
+}
+
+
+
+
+
+
+/* TUI WYSIWYG Editor — transparent backgrounds so page bg shows through */
+#tuiEditorEl .toastui-editor-dark.toastui-editor-defaultUI,
+#tuiEditorEl .toastui-editor-dark .toastui-editor-ww-container,
+#tuiEditorEl .toastui-editor-dark .toastui-editor-md-container,
+#tuiEditorEl .toastui-editor-dark .toastui-editor-mode-switch,
+#tuiEditorEl .toastui-editor-dark .toastui-editor-mode-switch .tab-item,
+#tuiEditorEl .toastui-editor-dark .toastui-editor-mode-switch .tab-item.active {
+    background-color: transparent !important;
+}
+
+/* AI Assistant response — rendered markdown */
+.ai-response-text > *:last-child { margin-bottom: 0; }
+.ai-response-text p { margin-bottom: 0.5rem; }
+.ai-response-text ul, .ai-response-text ol { padding-left: 1.25rem; margin-bottom: 0.5rem; }
+.ai-response-text pre { background: rgba(0,0,0,0.05); padding: 0.5rem; border-radius: 4px; overflow-x: auto; }
+.ai-response-text code { font-size: 0.85em; }
+.ai-response-text h1, .ai-response-text h2, .ai-response-text h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.25rem; }
+
+/* Mobile Terminal Gamepad & Virtual Keys - Cyberpunk Neon Theme */
+.binkterm-mobile-toolbar {
+    background: var(--xmas-dark) !important;
+    border-top: 1px solid var(--border-color) !important;
+    box-shadow: 0 -4px 16px rgba(212, 175, 55, 0.25) !important;
+}
+
+.binkterm-toolbar-tab,
+.binkterm-layout-pill,
+.binkterm-submode-pill {
+    background: var(--xmas-dark-light) !important;
+    border: 1px solid var(--border-color) !important;
+    border-bottom: none !important;
+    color: var(--xmas-green) !important;
+}
+
+.binkterm-mobile-toolbar.is-collapsed .binkterm-toolbar-tab,
+.binkterm-mobile-toolbar.is-collapsed .binkterm-layout-pill,
+.binkterm-mobile-toolbar.is-collapsed .binkterm-submode-pill {
+    border: 1px solid var(--xmas-red) !important;
+    background: var(--xmas-dark-light) !important;
+    color: var(--xmas-snow) !important;
+    box-shadow: 0 0 10px rgba(230, 57, 70, 0.3) !important;
+}
+
+.binkterm-submode-pill .badge-mode {
+    background: rgba(255, 241, 184, 0.2) !important;
+    color: var(--xmas-snow) !important;
+}
+
+.binkterm-submode-pill.mode-combat {
+    background: rgba(230, 57, 70, 0.2) !important;
+    border-color: var(--xmas-red) !important;
+    color: var(--xmas-red-bright) !important;
+}
+
+.binkterm-key-btn {
+    background: var(--xmas-dark-light) !important;
+    color: var(--text-color) !important;
+    border-color: var(--xmas-gold-dim) !important;
+}
+
+.binkterm-key-btn:active,
+.binkterm-key-btn.is-active {
+    background: var(--xmas-red) !important;
+    color: #fff !important;
+    border-color: var(--xmas-red-bright) !important;
+    box-shadow: 0 0 10px rgba(230, 57, 70, 0.8) !important;
+}
+
+.binkterm-key-btn.btn-action,
+.binkterm-key-btn.btn-nav {
+    background: var(--xmas-blue) !important;
+    border-color: var(--xmas-green-dim) !important;
+    color: var(--xmas-green-bright) !important;
+}
+
+.binkterm-key-btn.btn-enter,
+.binkterm-key-btn.btn-confirm-yes {
+    background: #0f382a !important;
+    border-color: #3ddc84 !important;
+    color: #3ddc84 !important;
+}
+
+.binkterm-key-btn.btn-esc,
+.binkterm-key-btn.btn-confirm-no {
+    background: #3a0a0d !important;
+    border-color: var(--xmas-red-dim) !important;
+    color: var(--xmas-red) !important;
+}
+
+.binkterm-key-btn.btn-space-combat-giant,
+.binkterm-key-btn.btn-space-combat,
+.binkterm-key-btn.btn-combat-atk,
+.binkterm-key-btn.btn-combat-death {
+    background: linear-gradient(180deg, #5e0f14 0%, #330509 100%) !important;
+    border-color: var(--xmas-red) !important;
+    color: #fff !important;
+    box-shadow: 0 0 12px rgba(230, 57, 70, 0.6) !important;
+}
+
+.binkterm-key-btn.btn-submode-toggle,
+.binkterm-key-btn.btn-hotkey {
+    background: var(--xmas-dark-lighter) !important;
+    border-color: var(--xmas-snow) !important;
+    color: var(--xmas-snow) !important;
+}
+
+.binkterm-key-btn.btn-combat-flee,
+.binkterm-key-btn.btn-combat-range,
+.binkterm-key-btn.btn-combat-melee,
+.binkterm-key-btn.btn-back-key,
+.binkterm-key-btn[class*="btn-lord-"] {
+    background: var(--xmas-dark-light) !important;
+    border-color: var(--xmas-gold) !important;
+    color: var(--xmas-green) !important;
+}
+
+.binkterm-mobile-modal {
+    background: var(--xmas-dark) !important;
+    border-color: var(--xmas-red) !important;
+    color: var(--text-color) !important;
+    box-shadow: 0 0 25px rgba(230, 57, 70, 0.4) !important;
+}
+
+.binkterm-profile-option {
+    background: var(--xmas-dark-light) !important;
+    border-color: var(--xmas-gold-dim) !important;
+}
+
+.binkterm-profile-option.is-selected {
+    border-color: var(--xmas-green) !important;
+    background: var(--xmas-dark-lighter) !important;
+}
+

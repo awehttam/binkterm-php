@@ -1,4 +1,4 @@
-const CACHE_NAME = 'binkcache-v1050';
+const CACHE_NAME = 'binkcache-v1051';
 
 // Static assets to precache
 const staticAssets = [
@@ -37,6 +37,7 @@ const staticAssets = [
     '/css/dark.css',
     '/css/greenterm.css',
     '/css/cyberpunk.css',
+    '/css/christmas.css',
     // Vendor libraries
     '/vendor/toastui-editor-3.2.2/toastui-editor-all.min.js',
     '/vendor/toastui-editor-3.2.2/toastui-editor.css',
