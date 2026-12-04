@@ -503,7 +503,7 @@ function displayMessages(messages, isThreaded = false) {
             const threadIcon = (threadLevel > 0 || replyCount > 0)
                 ? `<i class="fas fa-reply me-1 text-muted" title="${uiT('ui.common.show_entire_conversation', 'Show Entire Conversation')}" style="cursor: pointer;" onclick="event.stopPropagation(); showConversation(${msg.id})"></i>`
                 : '';
-            const replyCountBadge = isThreadRoot && replyCount > 0 ? ` <span class="badge bg-secondary ms-1" title="${uiT('ui.common.replies_with_count', '{count} replies', { count: replyCount })}">${replyCount}</span>` : '';
+            const replyCountBadge = isThreadRoot && replyCount > 0 ? ` <span class="badge bg-secondary reply-count-badge ms-1" title="${uiT('ui.common.replies_with_count', '{count} replies', { count: replyCount })}">${replyCount}</span>` : '';
             const threadLevelClass = threadLevel > 0 ? ` thread-reply thread-level-${Math.min(threadLevel, 9)}` : '';
 
             html += `
