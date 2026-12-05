@@ -7,6 +7,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [Summary of Changes](#summary-of-changes)
 - [Reactions](#reactions)
 - [Christmas Theme](#christmas-theme)
+- [System Default Theme Option](#system-default-theme-option)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -23,6 +24,10 @@ Make sure you have a current backup of your database and files before upgrading.
 ### Christmas Theme
 
 - A new Christmas theme is available: the Cyberpunk layout recolored in red, green and gold, with a faint snow overlay and a candy-stripe navbar border.
+
+### System Default Theme Option
+
+- The theme selector in Settings -> Display Preferences now has a "System Default" option at the top, labeled with the name of the theme it resolves to. Users who choose it follow whatever theme the sysop sets, instead of being pinned to a specific one.
 
 ---
 
@@ -54,6 +59,12 @@ The theme is part of the built-in theme list, so installations without a `config
 ```
 
 Once it is listed, users can pick it in their Settings, and you can make it the default for everyone in **Admin -> Appearance -> Branding -> Default Theme**. A default theme set there takes priority over the `STYLESHEET` value in `.env`.
+
+## System Default Theme Option
+
+The theme selector in **Settings -> Display Preferences** now begins with a "System Default" option. The option shows the name of the theme it will use, for example "System Default (Dark)", which is the default theme set in **Admin -> Appearance -> Branding -> Default Theme**, or the `STYLESHEET` value in `.env` when no default theme is set there.
+
+Selecting it stores a blank theme for the user, so their theme follows any later change to the system default. Choosing a specific theme still pins the user to that theme.
 
 ## Upgrade Instructions
 

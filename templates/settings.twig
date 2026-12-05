@@ -129,6 +129,7 @@
                         <div class="mb-3">
                             <label for="theme" class="form-label">{{ t('ui.settings.theme', {}, locale, ['common']) }}</label>
                             <select class="form-select" id="theme" name="theme">
+                                <option value="" data-href="{{ system_default_theme }}">{{ t('ui.settings.system_default', {}, locale, ['common']) }}{% for name, path in available_themes %}{% if path == system_default_theme %} ({{ name }}){% endif %}{% endfor %}</option>
                                 {% for name, path in available_themes %}
                                     <option value="{{ path }}">{{ name }}</option>
                                 {% endfor %}
@@ -1059,7 +1060,10 @@ $(document).ready(function() {
 
     // Apply theme immediately when changed
     $('#theme').on('change', function() {
-        const newTheme = $(this).val();
+        const newTheme = $(this).val() || $(this).find('option:selected').data('href');
+        if (!newTheme) {
+            return;
+        }
         $('#theme-stylesheet').attr('href', newTheme + '?v=' + Date.now());
     });
 
@@ -1106,7 +1110,7 @@ function loadSettings() {
             if (data.timezone) $('#timezone').val(data.timezone);
             if (data.locale) $('#locale').val(data.locale);
             if (data.date_format) $('#dateFormat').val(data.date_format);
-            if (data.theme) $('#theme').val(data.theme);
+            $('#theme').val(data.theme || '');
             if (data.shell) $('#shellPreference').val(data.shell);
             if (data.default_echo_list) $('#defaultEchoList').val(data.default_echo_list);
             if (data.date_display_style) $('#dateDisplayStyle').val(data.date_display_style);
