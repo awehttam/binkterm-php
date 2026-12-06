@@ -8,6 +8,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [Reactions](#reactions)
 - [Christmas Theme](#christmas-theme)
 - [System Default Theme Option](#system-default-theme-option)
+- [User Deletion](#user-deletion)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -28,6 +29,12 @@ Make sure you have a current backup of your database and files before upgrading.
 ### System Default Theme Option
 
 - The theme selector in Settings -> Display Preferences now has a "System Default" option at the top, labeled with the name of the theme it resolves to. Users who choose it follow whatever theme the sysop sets, instead of being pinned to a specific one.
+
+### User Deletion
+
+- Deleting a user from the admin interface or with `scripts/user-manager.php` no longer fails when the user has credit transactions or other records that reference the account.
+- When a user is deleted, their name is replaced with "Deleted User" in local netmail. The messages are kept, so the other party still has their copy.
+- "Deleted User" can no longer be used as a username or real name.
 
 ---
 
@@ -65,6 +72,14 @@ Once it is listed, users can pick it in their Settings, and you can make it the 
 The theme selector in **Settings -> Display Preferences** now begins with a "System Default" option. The option shows the name of the theme it will use, for example "System Default (Dark)", which is the default theme set in **Admin -> Appearance -> Branding -> Default Theme**, or the `STYLESHEET` value in `.env` when no default theme is set there.
 
 Selecting it stores a blank theme for the user, so their theme follows any later change to the system default. Choosing a specific theme still pins the user to that theme.
+
+## User Deletion
+
+Deleting a user previously failed with a foreign key error if the account had credit transactions, and could fail for any other table that references users. Deletion now removes or detaches every record that references the account. Records that cannot exist without a user, such as credit transactions, are deleted along with the account. Records where the user is optional have the user link cleared and are kept.
+
+Netmail is handled separately. Netmail is stored as one row per message, shared by the sender and the recipient, so the rows are never deleted. Instead, on every local netmail row where the deleted user is the sender or recipient, their username or real name is replaced with "Deleted User" and that side of the message is marked deleted. Replacing the name means a person who later registers the same username or real name cannot see or delete the old account's mail. Messages are matched only when the address belongs to this system, so mail addressed to or from other systems is not altered.
+
+The names "Deleted User" and "Deleted_User" are now reserved. They are rejected at registration, when an admin creates or edits a user, and when creating a user with `scripts/user-manager.php`. When an admin edits an existing user, the reserved-name check applies only if the real name is being changed, so accounts that already have a reserved name can still be edited.
 
 ## Upgrade Instructions
 
