@@ -241,6 +241,12 @@ class UserManager
                 return false;
             }
             
+            if (\BinktermPHP\UserRestrictions::isRestrictedUsername($username)
+                || \BinktermPHP\UserRestrictions::isRestrictedRealName((string)$realName)) {
+                echo "✗ That username or real name is reserved.\n";
+                return false;
+            }
+
             // Create user
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
             
@@ -329,9 +335,16 @@ class UserManager
             $this->db->prepare("DELETE FROM user_sessions WHERE user_id = ?")->execute([$user['id']]);
             $this->db->prepare("DELETE FROM sessions WHERE user_id = ?")->execute([$user['id']]);
             
-            // Update netmail to remove user association but keep messages
-            $this->db->prepare("UPDATE netmail SET user_id = NULL WHERE user_id = ?")->execute([$user['id']]);
+            // Scrub the user's name from netmail (rows are kept for the other party) and sever user_id
+            $scrub = \BinktermPHP\AdminController::scrubUserNetmail(
+                $this->db, (int)$user['id'], (string)$user['username'], (string)$user['real_name']
+            );
+            echo "Netmail scrubbed: {$scrub['from']} sender row(s), {$scrub['to']} recipient row(s)
+";
             
+            // Clear any remaining foreign key references (transactions, etc.)
+            \BinktermPHP\AdminController::purgeUserReferences($this->db, (int)$user['id']);
+
             // Delete the user
             $this->db->prepare("DELETE FROM users WHERE id = ?")->execute([$user['id']]);
             

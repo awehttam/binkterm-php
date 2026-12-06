@@ -135,6 +135,11 @@ class AdminController
             throw new \Exception('Username or real name conflicts with an existing user');
         }
 
+        if (UserRestrictions::isRestrictedUsername((string)$data['username'])
+            || UserRestrictions::isRestrictedRealName((string)$realName)) {
+            throw new \Exception('This username or real name is reserved');
+        }
+
         // Check if Fidonet address is unique (if provided)
         if (!empty($data['fidonet_address'])) {
             $stmt = $this->db->prepare("SELECT id FROM users WHERE fidonet_address = ?");
@@ -227,6 +232,11 @@ class AdminController
             }
         }
 
+        if ((isset($data['username']) && UserRestrictions::isRestrictedUsername((string)$data['username']))
+            || (isset($data['real_name']) && UserRestrictions::isRestrictedRealName((string)$data['real_name']))) {
+            throw new \Exception('This username or real name is reserved');
+        }
+
         $updates = [];
         $params = [];
 
@@ -297,8 +307,130 @@ class AdminController
             throw new \Exception('Cannot delete the last admin user');
         }
 
-        $stmt = $this->db->prepare("DELETE FROM users WHERE id = ?");
-        return $stmt->execute([$userId]);
+        $ownTransaction = !$this->db->inTransaction();
+        if ($ownTransaction) {
+            $this->db->beginTransaction();
+        }
+        try {
+            if ($user) {
+                self::scrubUserNetmail($this->db, (int)$userId, (string)$user['username'], (string)$user['real_name']);
+            }
+            self::purgeUserReferences($this->db, (int)$userId);
+            $stmt = $this->db->prepare("DELETE FROM users WHERE id = ?");
+            $result = $stmt->execute([$userId]);
+            if ($ownTransaction) {
+                $this->db->commit();
+            }
+            return $result;
+        } catch (\Throwable $e) {
+            if ($ownTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Scrub a user's identity from netmail before the account is deleted.
+     *
+     * netmail.user_id is not a reliable mailbox owner (it may be sender, recipient or NULL), and
+     * netmail queries also match to_name against the live username/real_name. So the user's name is
+     * rewritten in place on rows whose address is a local FTN address, the matching side is flagged
+     * deleted, and user_id is severed. Rows are never removed, so the other party keeps their copy.
+     * Must be called inside a transaction.
+     *
+     * @param \PDO $db
+     * @param int $userId
+     * @param string $username
+     * @param string $realName
+     * @return array{from:int,to:int,detached:int} Rows affected per operation
+     */
+    public static function scrubUserNetmail(\PDO $db, int $userId, string $username, string $realName): array
+    {
+        $placeholderName = 'Deleted User';
+        $localAddresses = [];
+        try {
+            $config = \BinktermPHP\Binkp\Config\BinkpConfig::getInstance();
+            $localAddresses = $config->getMyAddresses();
+            $systemAddress = $config->getSystemAddress();
+            if ($systemAddress !== '') {
+                $localAddresses[] = $systemAddress;
+            }
+            $localAddresses = array_values(array_unique($localAddresses));
+        } catch (\Throwable $e) {
+            if (function_exists('getServerLogger')) {
+                getServerLogger()->warning('scrubUserNetmail: could not load BinkpConfig, name scrub skipped: ' . $e->getMessage());
+            }
+        }
+
+        $names = array_values(array_unique(array_filter([$username, $realName], fn($n) => $n !== '')));
+        $result = ['from' => 0, 'to' => 0, 'detached' => 0];
+
+        if (!empty($localAddresses) && !empty($names)) {
+            $addrIn = implode(',', array_fill(0, count($localAddresses), '?'));
+            $nameIn = implode(',', array_fill(0, count($names), '?'));
+            $lowerNames = array_map('strtolower', $names);
+
+            $stmt = $db->prepare("
+                UPDATE netmail
+                   SET from_name = ?, deleted_by_sender = TRUE
+                 WHERE LOWER(from_name) IN ($nameIn)
+                   AND from_address IN ($addrIn)
+            ");
+            $stmt->execute(array_merge([$placeholderName], $lowerNames, $localAddresses));
+            $result['from'] = $stmt->rowCount();
+
+            $stmt = $db->prepare("
+                UPDATE netmail
+                   SET to_name = ?, deleted_by_recipient = TRUE
+                 WHERE LOWER(to_name) IN ($nameIn)
+                   AND to_address IN ($addrIn)
+            ");
+            $stmt->execute(array_merge([$placeholderName], $lowerNames, $localAddresses));
+            $result['to'] = $stmt->rowCount();
+        }
+
+        $stmt = $db->prepare("UPDATE netmail SET user_id = NULL WHERE user_id = ?");
+        $stmt->execute([$userId]);
+        $result['detached'] = $stmt->rowCount();
+
+        return $result;
+    }
+
+    /**
+     * Remove or detach every row that references a user through a foreign key
+     * without ON DELETE CASCADE/SET NULL, so the user row can be deleted.
+     * Nullable referencing columns are set to NULL; NOT NULL columns have their rows deleted.
+     * Must be called inside a transaction.
+     *
+     * @param \PDO $db
+     * @param int $userId
+     * @return void
+     */
+    public static function purgeUserReferences(\PDO $db, int $userId): void
+    {
+        $sql = "
+            SELECT cl.relname AS table_name, a.attname AS column_name, a.attnotnull AS not_null
+            FROM pg_constraint c
+            JOIN pg_class cl ON cl.oid = c.conrelid
+            JOIN pg_namespace n ON n.oid = cl.relnamespace
+            JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+            WHERE c.contype = 'f'
+              AND c.confrelid = 'users'::regclass
+              AND cl.relname <> 'netmail'
+              AND c.confdeltype IN ('a', 'r')
+              AND array_length(c.conkey, 1) = 1
+              AND n.nspname = current_schema()
+        ";
+        foreach ($db->query($sql)->fetchAll(\PDO::FETCH_ASSOC) as $ref) {
+            $table = '"' . str_replace('"', '""', $ref['table_name']) . '"';
+            $column = '"' . str_replace('"', '""', $ref['column_name']) . '"';
+            $notNull = $ref['not_null'] === true || $ref['not_null'] === 't' || $ref['not_null'] === '1';
+            $stmt = $db->prepare($notNull
+                ? "DELETE FROM $table WHERE $column = ?"
+                : "UPDATE $table SET $column = NULL WHERE $column = ?");
+            $stmt->execute([$userId]);
+        }
     }
 
     public function getUserStats($userId)

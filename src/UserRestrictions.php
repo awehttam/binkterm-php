@@ -39,6 +39,7 @@ class UserRestrictions
         'nobody',
         'anonymous',
         'guest',
+        'deleted user',
     ];
 
     private const RESERVED_REAL_NAMES = [
@@ -56,6 +57,7 @@ class UserRestrictions
         'support',
         'anonymous',
         'guest',
+        'deleted user',
     ];
 
     /**
@@ -66,7 +68,7 @@ class UserRestrictions
      */
     public static function isRestrictedUsername(string $username): bool
     {
-        $normalized = strtolower(trim($username));
+        $normalized = str_replace('_', ' ', strtolower(trim($username)));
         if ($normalized === '') {
             return false;
         }
@@ -82,7 +84,7 @@ class UserRestrictions
      */
     public static function isRestrictedRealName(string $realName): bool
     {
-        $normalized = strtolower(trim($realName));
+        $normalized = str_replace('_', ' ', strtolower(trim($realName)));
         if ($normalized === '') {
             return false;
         }
