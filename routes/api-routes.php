@@ -11347,9 +11347,10 @@ SimpleRouter::group(['prefix' => '/api'], function() {
             $db = Database::getInstance()->getPdo();
 
             // Get the user to update
-            $checkStmt = $db->prepare("SELECT id FROM users WHERE id = ?");
+            $checkStmt = $db->prepare("SELECT id, real_name FROM users WHERE id = ?");
             $checkStmt->execute([$id]);
-            if (!$checkStmt->fetch()) {
+            $existingUser = $checkStmt->fetch(\PDO::FETCH_ASSOC);
+            if (!$existingUser) {
                 http_response_code(404);
                 apiError('', apiLocalizedText('', ''));
                 return;
@@ -11368,6 +11369,15 @@ SimpleRouter::group(['prefix' => '/api'], function() {
             if (empty($realName)) {
                 http_response_code(400);
                 apiError('', apiLocalizedText('', ''));
+                return;
+            }
+
+            // Reject reserved names, but only when the real name is actually being changed
+            // so existing accounts with reserved names (e.g. sysop) remain editable.
+            if (strcasecmp(trim($realName), trim((string)$existingUser['real_name'])) !== 0
+                && \BinktermPHP\UserRestrictions::isRestrictedRealName($realName)) {
+                http_response_code(400);
+                apiError('errors.register.restricted_name', apiLocalizedText('errors.register.restricted_name', 'This username or real name is not allowed'), 400);
                 return;
             }
 
