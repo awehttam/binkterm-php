@@ -683,4 +683,7 @@ return [
     // ANSI avatars
     'ui.terminalserver.settings.profile.ansi_avatar' => 'Voir l\'avatar ANSI',
     'ui.terminalserver.profile.ansi_avatar' => 'Avatar ANSI',
+    'ui.terminalserver.echomail.help_react' => 'Réagir / voter pour',
+    'ui.terminalserver.echomail.react_title' => 'Réagir',
+    'ui.terminalserver.echomail.react_failed' => 'Échec de la mise à jour de la réaction',
 ];

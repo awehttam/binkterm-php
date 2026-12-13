@@ -193,6 +193,7 @@ class Config
         // Default themes if file missing or invalid
         self::$themes = [
             'Amber' => '/css/amber.css',
+            'Christmas' => '/css/christmas.css',
             'Cyberpunk' => '/css/cyberpunk.css',
             'Dark' => '/css/dark.css',
             'Green Term' => '/css/greenterm.css',

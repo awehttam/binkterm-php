@@ -353,6 +353,7 @@ class Template
         $stylesheet = ($defaultTheme !== '' && in_array($defaultTheme, $availableThemes, true))
             ? $defaultTheme
             : Config::getStylesheet();
+        $this->twig->addGlobal('system_default_theme', $stylesheet);
 
         // Get BBS-wide default echo interface (default to 'echolist')
         $bbsConfig = BbsConfig::getConfig();

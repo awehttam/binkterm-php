@@ -311,6 +311,7 @@ Then edit `config/themes.json` to add or modify available themes:
 ```json
 {
     "Amber": "/css/amber.css",
+    "Christmas": "/css/christmas.css",
     "Cyberpunk": "/css/cyberpunk.css",
     "Dark": "/css/dark.css",
     "Green Term": "/css/greenterm.css",

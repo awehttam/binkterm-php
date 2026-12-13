@@ -221,6 +221,18 @@ The `og_image_slug` is stored as the basename of `og_image_path` and is the cano
 
 `auto_feed_source_echoareas` is the many-to-many join table that maps one source row to one or more target `echoareas` rows. Auto Feed polls one source row, then fans each newly discovered article out to every linked target area.
 
+### `reaction_types` / `reaction_type_targets` / `reactions` / `reaction_settings` / `reaction_disabled_areas`
+
+Reactions on echomail messages and files (`docs/proposals/Reactions_Proposal.md`, `docs/proposals/EchomailUpvote.md`). Managed by `src/Reactions/ReactionManager.php`.
+
+- `reaction_types`: sysop-managed types (`key` is unique and immutable, plus `label`, `icon`, `sort_order`, `is_active`, `allow_self_react`). The migration seeds a single `upvote` type.
+- `reaction_type_targets`: which target types (`echomail`, `file`) each type is valid for; primary key `(reaction_type_id, target_type)`.
+- `reactions`: one row per user, target and type; unique on `(user_id, target_type, target_id, reaction_type_id)`. `target_id` is a local `echomail.id` or `files.id` with no foreign key because it is polymorphic.
+- `reaction_settings`: key/value feature settings (`enabled`, `echomail_enabled`, `file_enabled`, `max_age_days`; 0 means unlimited).
+- `reaction_disabled_areas`: echo areas where reactions are disabled; FK to `echoareas` (`ON DELETE CASCADE`).
+
+Because `reactions.target_id` is polymorphic, deleting an echomail message or file does not cascade to its reactions.
+
 ### `nntp_article_numbers` / `nntp_area_watermark`
 
 Per-echoarea NNTP article numbering for the NNTP server (`docs/NNTP.md`). NNTP

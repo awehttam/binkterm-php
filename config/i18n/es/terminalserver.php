@@ -721,4 +721,7 @@ return [
     // ANSI avatars
     'ui.terminalserver.settings.profile.ansi_avatar' => 'Ver avatar ANSI',
     'ui.terminalserver.profile.ansi_avatar' => 'Avatar ANSI',
+    'ui.terminalserver.echomail.help_react' => 'Reaccionar / votar a favor',
+    'ui.terminalserver.echomail.react_title' => 'Reaccionar',
+    'ui.terminalserver.echomail.react_failed' => 'No se pudo actualizar la reacción',
 ];

@@ -328,6 +328,8 @@
                     <dt class="col-sm-3">{{ t('ui.files.area', {}, 'common') }}:</dt>
                     <dd class="col-sm-9" id="detailArea"></dd>
 
+                    <dd class="col-sm-9 offset-sm-3 d-none" id="detailReactions"></dd>
+
                     <dt class="col-sm-3">{{ t('ui.files.virus_scan', {}, 'common') }}:</dt>
                     <dd class="col-sm-9">
                         <span id="detailVirusScan"></span>
@@ -649,6 +651,7 @@
 <script src="/js/sixel.js"></script>
 <script src="/js/pcboard.js"></script>
 <script src="/js/file-preview.js"></script>
+<script src="/js/reactions.js"></script>
 <script src="/js/media-player.js"></script>
 <script>
 let currentAreaId = null;
@@ -1874,6 +1877,12 @@ function showFileDetails(fileId) {
                 ? `<span class="badge bg-secondary">${escapeHtml(detailAreaTag)}</span>${detailAreaDomain}`
                 : uiT('ui.common.unknown', 'Unknown')
             );
+
+            if (window.Reactions) {
+                Reactions.mount('#detailReactions', 'file', file.id, file.reactions || [], {
+                    canReact: {{ current_user ? 'true' : 'false' }}
+                });
+            }
 
             // Virus scan status
             let scanStatus = uiT('ui.files.not_scanned', 'Not scanned');

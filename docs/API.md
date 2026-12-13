@@ -86,6 +86,7 @@ Content-Type: application/json
   - [Point Management](#point-management) (8)
   - [Polls](#polls) (3)
   - [Qwk](#qwk) (7)
+  - [Reactions](#reactions) (2)
   - [Referrals](#referrals) (2)
   - [Register](#register) (1)
   - [Shoutbox](#shoutbox) (2)
@@ -7805,6 +7806,75 @@ Search results
 | Status | Description |
 |--------|-------------|
 | 403 | QWK feature is disabled |
+
+---
+
+### Reactions
+
+| Method | Path | Auth | Summary |
+|--------|------|------|---------|
+| `POST` | [`/api/reactions/{targetType}/{id}/{key}`](#post-apireactionstargettypeidkey) | Yes | Toggle the current user's reaction on an echomail message or file. |
+| `GET` | [`/api/reactions/{targetType}/{id}`](#get-apireactionstargettypeid) | Yes | Get reaction summaries for an echomail message or file. |
+
+Echomail list and message responses (`/api/messages/echomail*`) and the file detail response (`/api/files/{id}`) also carry a `reactions` array on each message or file, using the **Reaction summary** shape below. An empty array means no reactions are shown.
+
+**Reaction summary** (element of `reactions[]`)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `key` | string | Reaction type key, for example `upvote` |
+| `label` | string | Display label configured by the sysop |
+| `icon` | string | Font Awesome icon class, for example `fa-thumbs-up` |
+| `count` | integer | Number of users who applied this reaction |
+| `user_reacted` | boolean | True if the current user has applied this reaction |
+
+#### `POST /api/reactions/{targetType}/{id}/{key}`
+
+**Requires authentication**
+
+Adds the reaction if the user has not applied it, or removes it if they have. `targetType` is `echomail` or `file`; `id` is the local message or file ID; `key` is a reaction type key. Adding is refused for the user's own posts (unless the type allows it), for items older than the configured maximum age, for echo areas with reactions disabled, and when the user exceeds the rate limit. Removing is always allowed.
+
+**Response** _(JSON)_
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `success` | boolean | True if the toggle succeeded |
+| `active` | boolean | True if the reaction is now applied, false if it was removed |
+| `reactions` | array of objects | Updated reaction summaries for the item (see **Reaction summary** above) |
+| `reactions[].key` | string | Reaction type key |
+| `reactions[].label` | string | Display label |
+| `reactions[].icon` | string | Font Awesome icon class |
+| `reactions[].count` | integer | Number of users who applied this reaction |
+| `reactions[].user_reacted` | boolean | True if the current user has applied this reaction |
+
+**Error Responses**
+
+| Status | Description |
+|--------|-------------|
+| 400 | Reaction type unknown, inactive, or not allowed for this target type |
+| 403 | Reactions disabled, self-reaction not allowed, or item too old (`errors.reactions.message_too_old`) |
+| 404 | Message or file not found or not accessible |
+| 429 | Too many reactions in a short period |
+
+---
+
+#### `GET /api/reactions/{targetType}/{id}`
+
+**Requires authentication**
+
+Returns the reaction summaries for one echomail message or file. The list is empty when reactions are disabled or no reaction type is active for the target type.
+
+**Response** _(JSON)_
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `success` | boolean | True if the request succeeded |
+| `reactions` | array of objects | Reaction summaries (see **Reaction summary** above) |
+| `reactions[].key` | string | Reaction type key |
+| `reactions[].label` | string | Display label |
+| `reactions[].icon` | string | Font Awesome icon class |
+| `reactions[].count` | integer | Number of users who applied this reaction |
+| `reactions[].user_reacted` | boolean | True if the current user has applied this reaction |
 
 ---
 

@@ -1162,7 +1162,7 @@ function displayMessages(messages, isThreaded = false) {
             const threadIcon = (threadLevel > 0 || replyCount > 0)
                 ? `<i class="fas fa-reply me-1 text-muted" title="${uiT('ui.common.show_entire_conversation', 'Show Entire Conversation')}" style="cursor: pointer;" onclick="event.stopPropagation(); showConversation(${msg.id})"></i>`
                 : '';
-            const replyCountBadge = isThreadRoot && replyCount > 0 ? ` <span class="badge bg-secondary ms-1" title="${uiT('ui.common.replies_with_count', '{count} replies', { count: replyCount })}">${replyCount}</span>` : '';
+            const replyCountBadge = isThreadRoot && replyCount > 0 ? ` <span class="badge bg-secondary reply-count-badge ms-1" title="${uiT('ui.common.replies_with_count', '{count} replies', { count: replyCount })}">${replyCount}</span>` : '';
 
             // Add thread-specific CSS classes; indent up to 2 levels (0.5rem each)
             const threadClasses = isThreaded ? `thread-level-${Math.min(threadLevel, 9)} ${isThreadRoot ? 'thread-root' : 'thread-reply'}` : '';
@@ -1183,7 +1183,7 @@ function displayMessages(messages, isThreaded = false) {
                         ${!currentEchoarea ? `<div class="mb-1">
                             <span class="badge" style="background-color: ${msg.echoarea_color || '#28a745'}; color: white;">${escapeHtml(formatEchoareaDisplay(msg.echoarea, msg.echoarea_domain, !msg.echoarea_domain))}</span>
                         </div>` : ''}
-                        ${isRead ? '' : '<strong>'}${escapeHtml(msg.subject || uiT('messages.no_subject', '(No Subject)'))}${isRead ? '' : '</strong>'}${replyCountBadge}
+                        ${isRead ? '' : '<strong>'}${escapeHtml(msg.subject || uiT('messages.no_subject', '(No Subject)'))}${isRead ? '' : '</strong>'}${replyCountBadge}<span class="reaction-badges">${window.Reactions ? Reactions.renderBadges(msg.reactions) : ''}</span>
                         ${toInfo ? `<br><small class="text-muted">${toInfo}</small>` : ''}
                     </td>
                     <td class="message-date clickable-cell" onclick="viewMessage(${msg.id})" style="cursor: pointer;" title="${uiT('ui.common.written_prefix', 'Written:')} ${formatFullDate(msg.date_written)}&#10;${uiT('ui.common.received_prefix', 'Received:')} ${formatFullDate(msg.date_received)}">${formatDate(USE_DATE_FIELD === 'written' ? msg.date_written : msg.date_received)}</td>
@@ -1310,9 +1310,98 @@ function openMessageContextMenuAtPosition(pageX, pageY, messageId) {
             ? uiT('ui.common.remove_from_saved', 'Remove from saved')
             : uiT('ui.common.save_for_later', 'Save for later');
     }
+    setupContextMenuReactions(selected);
     menu.style.left = `${pageX}px`;
     menu.style.top = `${pageY}px`;
     menu.style.display = 'block';
+}
+
+/**
+ * Populate the collapsed "React" section of the context menu for a message.
+ * The section is hidden when the message has no reaction types available.
+ *
+ * @param {Object|undefined} message Listed message row
+ */
+function setupContextMenuReactions(message) {
+    const section = document.getElementById('messageContextMenuReactSection');
+    const buttons = document.getElementById('messageContextMenuReactButtons');
+    const options = document.getElementById('messageContextMenuReactOptions');
+    const toggle = document.getElementById('messageContextMenuReactToggle');
+    if (!section || !buttons || !options || !toggle) {
+        return;
+    }
+    options.style.maxHeight = '0';
+    toggle.setAttribute('aria-expanded', 'false');
+    const chevron = document.getElementById('messageContextMenuReactChevron');
+    if (chevron) {
+        chevron.style.transform = '';
+    }
+
+    const reactions = message && Array.isArray(message.reactions) ? message.reactions : [];
+    if (!window.Reactions || reactions.length === 0) {
+        section.classList.add('d-none');
+        buttons.innerHTML = '';
+        return;
+    }
+    section.classList.remove('d-none');
+    buttons.innerHTML = Reactions.renderBar(reactions, true);
+    $(buttons).off('click.ctxreact').on('click.ctxreact', '.reaction-btn', function (e) {
+        e.stopPropagation();
+        reactFromContextMenu($(this).data('reaction-key'));
+    });
+}
+
+function toggleReactFromContextMenu(event) {
+    event.stopPropagation();
+    const options = document.getElementById('messageContextMenuReactOptions');
+    const toggle = document.getElementById('messageContextMenuReactToggle');
+    const chevron = document.getElementById('messageContextMenuReactChevron');
+    if (!options || !toggle) {
+        return;
+    }
+    const open = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+    options.style.maxHeight = open ? '0' : `${options.scrollHeight}px`;
+    if (chevron) {
+        chevron.style.transform = open ? '' : 'rotate(180deg)';
+    }
+}
+
+function reactFromContextMenu(key) {
+    if (!currentContextMenuMessageId || !key) {
+        return;
+    }
+    const messageId = currentContextMenuMessageId;
+    hideMessageContextMenu();
+    $.ajax({
+        url: '/api/reactions/echomail/' + encodeURIComponent(messageId) + '/' + encodeURIComponent(key),
+        method: 'POST',
+        dataType: 'json'
+    }).done(function (data) {
+        const listed = currentMessages.find(m => Number(m.id) === Number(messageId) && m.type !== 'file');
+        if (listed) {
+            listed.reactions = data.reactions;
+            $('#messagesContainer tr[data-message-id="' + messageId + '"] .reaction-badges').html(Reactions.renderBadges(data.reactions));
+        }
+        if (currentMessageData && Number(currentMessageData.id) === Number(messageId)) {
+            currentMessageData.reactions = data.reactions;
+            Reactions.mount('#messageReactions', 'echomail', messageId, data.reactions, {
+                onUpdate: function (reactions) {
+                    if (listed) {
+                        listed.reactions = reactions;
+                        $('#messagesContainer tr[data-message-id="' + messageId + '"] .reaction-badges').html(Reactions.renderBadges(reactions));
+                    }
+                }
+            });
+        }
+    }).fail(function (xhr) {
+        const payload = xhr.responseJSON || {};
+        const fallback = uiT('errors.reactions.toggle_failed', 'Failed to update reaction');
+        const message = window.getApiErrorMessage ? window.getApiErrorMessage(payload, fallback) : (payload.error || fallback);
+        if (typeof window.showError === 'function') {
+            window.showError(message);
+        }
+    });
 }
 
 function hideMessageContextMenu() {
@@ -1712,6 +1801,18 @@ function displayMessageContent(message) {
     // Parse message to separate kludge lines from body
     const parsedMessage = parseEchomailMessage(message.message_text || '', message.kludge_lines || '', message.bottom_kludges || null);
     currentMessageData = message;
+
+    if (window.Reactions) {
+        Reactions.mount('#messageReactions', 'echomail', message.id, message.reactions || [], {
+            onUpdate: function (reactions) {
+                const listed = currentMessages.find(m => m.id == message.id && m.type !== 'file');
+                if (listed) {
+                    listed.reactions = reactions;
+                    $('#messagesContainer tr[data-message-id="' + message.id + '"] .reaction-badges').html(Reactions.renderBadges(reactions));
+                }
+            }
+        });
+    }
 
     // Check if sender is already in address book before rendering
     checkAndDisplayEchomailMessage(message, parsedMessage);
