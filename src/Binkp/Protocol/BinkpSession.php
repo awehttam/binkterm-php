@@ -271,7 +271,9 @@ class BinkpSession
 
         } catch (\Exception $e) {
             $this->log("Handshake failed: " . $e->getMessage(), 'ERROR');
-            if ($this->shouldSendHandshakeError()) {
+            if ($e instanceof RemoteRefusedException) {
+                $this->log("Not echoing M_ERR: remote refused the session itself", 'DEBUG');
+            } elseif ($this->shouldSendHandshakeError()) {
                 $this->sendError($e->getMessage());
             } else {
                 $this->log("Skipping handshake M_ERR because remote side already closed the connection", 'DEBUG');
@@ -918,10 +920,10 @@ class BinkpSession
                 break;
 
             case BinkpFrame::M_ERR:
-                throw new \Exception('Remote error: ' . $frame->getData());
+                throw new RemoteRefusedException('Remote error: ' . $frame->getData());
 
             case BinkpFrame::M_BSY:
-                throw new \Exception('Remote busy: ' . $frame->getData());
+                throw new RemoteRefusedException('Remote busy: ' . $frame->getData());
 
             default:
                 $this->log("Unexpected command during handshake: " . $frame->getCommand(), 'WARNING');
