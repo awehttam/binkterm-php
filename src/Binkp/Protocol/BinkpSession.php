@@ -329,6 +329,16 @@ class BinkpSession
             return 'preview=unavailable';
         }
 
+        // A peek on a blocking socket with nothing pending blocks forever, which
+        // is exactly the state a timed-out silent peer is in. Only peek if data
+        // is already readable.
+        $read = [$this->socket];
+        $write = null;
+        $except = null;
+        if (@stream_select($read, $write, $except, 0) !== 1) {
+            return 'preview=none';
+        }
+
         $peeked = @stream_socket_recvfrom($this->socket, $maxBytes, STREAM_PEEK);
         if (!is_string($peeked) || $peeked === '') {
             return 'preview=none';
