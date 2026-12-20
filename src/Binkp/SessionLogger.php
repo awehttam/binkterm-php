@@ -28,6 +28,7 @@ use BinktermPHP\Binkp\Config\BinkpConfig;
 class SessionLogger
 {
     private const REALTIME_PROGRESS_THROTTLE_SECONDS = 0.75;
+    private const MAX_ACTIVE_SESSION_SECONDS = 21600; // 6 hours
     private const STALE_ACTIVE_REASON = 'Session process exited without closing log entry';
 
     /** Minimum seconds between reconnect attempts, so a dead database cannot stall a mail session. */
@@ -521,7 +522,8 @@ class SessionLogger
         $threshold = max(1, $minAgeSeconds);
 
         $stmt = $db->prepare("
-            SELECT id, process_id
+            SELECT id, process_id,
+                   EXTRACT(EPOCH FROM (NOW() - started_at)) AS age_seconds
             FROM binkp_session_log
             WHERE status = 'active'
               AND started_at < NOW() - (? * INTERVAL '1 second')
@@ -536,7 +538,11 @@ class SessionLogger
         $staleIds = [];
         foreach ($rows as $row) {
             $processId = isset($row['process_id']) ? (int)$row['process_id'] : 0;
-            if ($processId <= 0 || self::isProcessRunning($processId) === false) {
+            // A PID can be reused by an unrelated process after a restart, so a live
+            // PID alone is not proof the session is alive. Anything older than the
+            // hard cap is treated as orphaned regardless.
+            $tooOld = (int)$row['age_seconds'] > self::MAX_ACTIVE_SESSION_SECONDS;
+            if ($tooOld || $processId <= 0 || self::isProcessRunning($processId) === false) {
                 $staleIds[] = (int)$row['id'];
             }
         }
