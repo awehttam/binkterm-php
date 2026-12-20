@@ -708,6 +708,7 @@ class BinkpClient
         // Set stream timeout explicitly - socket options may not carry over on Linux
         $timeout = $this->config->getBinkpTimeout();
         stream_set_timeout($socketResource, $timeout);
+        BinkpFrame::setReadTimeout((int)$timeout);
 
         // Ensure blocking mode is set consistently across platforms
         stream_set_blocking($socketResource, true);

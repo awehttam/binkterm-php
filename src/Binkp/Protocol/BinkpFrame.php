@@ -40,6 +40,19 @@ class BinkpFrame
     private $data;
     private static $lastReadDiagnostics = null;
 
+    /** Seconds a blocking frame read may wait for data before timing out. */
+    private static $readTimeout = 300;
+
+    /**
+     * Set the maximum time a blocking frame read waits for data.
+     *
+     * @param int $seconds Timeout in seconds (minimum 1)
+     */
+    public static function setReadTimeout(int $seconds): void
+    {
+        self::$readTimeout = max(1, $seconds);
+    }
+
     /**
      * Per-socket resumable parse state for parseFromSocket($socket, true).
      * Keyed by get_resource_id($socket). Holds whatever prefix of the
@@ -256,6 +269,22 @@ class BinkpFrame
         $maxRetries = 3; // Allow a few retries for temporary empty reads
 
         while ($remaining > 0) {
+            // Enforce the read timeout explicitly. A blocking fread() on an
+            // exported socket was observed waiting forever on a silent peer
+            // (recvfrom with no poll), so never call it without data pending.
+            $read = [$socket];
+            $write = null;
+            $except = null;
+            $ready = @stream_select($read, $write, $except, self::$readTimeout);
+            if ($ready === false) {
+                self::$lastReadDiagnostics = self::buildReadDiagnostics($socket, $phase, $length, strlen($data), 'read_error');
+                break;
+            }
+            if ($ready === 0) {
+                self::$lastReadDiagnostics = self::buildReadDiagnostics($socket, $phase, $length, strlen($data), 'timeout');
+                break;
+            }
+
             $chunk = fread($socket, $remaining);
 
             // Check for stream errors or EOF
