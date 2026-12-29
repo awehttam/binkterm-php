@@ -6,7 +6,7 @@ Make sure you have a current backup of your database and files before upgrading.
 
 - [Summary of Changes](#summary-of-changes)
 - [BinkP Sessions](#binkp-sessions)
-- [PHPMailer Upgrade](#phpmailer-upgrade)
+- [Dependency Updates](#dependency-updates)
 - [BBS Directory Website Links](#bbs-directory-website-links)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
@@ -22,7 +22,7 @@ Make sure you have a current backup of your database and files before upgrading.
 
 ### Dependencies
 
-- PHPMailer 7.4 or later is now required, because earlier releases have published security advisories. Git installations must update the package with Composer.
+- Newer releases of PHPMailer, Twig and PHPUnit are now required, because earlier releases have published security advisories. Git installations must update these packages with Composer.
 
 ### BBS Directory
 
@@ -38,11 +38,15 @@ Separately, a peer that connected and then sent nothing could leave the forked B
 
 Previously, when a remote mailer ended the handshake with a busy (`M_BSY`) or error (`M_ERR`) message, the outgoing session answered with an `M_ERR` repeating the remote's own message. The remote already knows why it refused the session, so the echo was redundant and made logs misleading. An `M_ERR` is now sent only for handshake failures that BinktermPHP detects itself, such as an authentication failure.
 
-## PHPMailer Upgrade
+## Dependency Updates
 
-BinktermPHP uses PHPMailer to send email. The minimum version is now 7.4, up from 6.8. PHPMailer releases before 7.4.0 have published security advisories, including header injection issues, and Composer refuses to install them on a fresh dependency resolution, which made Docker image builds fail.
+The minimum versions of three Composer packages have been raised to releases without known security advisories:
 
-On a Git installation, run `composer update phpmailer/phpmailer` before `php scripts/setup.php`. The setup script does not install or update Composer packages. Docker installations get the new version when the image is rebuilt.
+- PHPMailer, used to send email: 7.4, up from 6.8. Composer also refuses to install the older releases on a fresh dependency resolution, which made Docker image builds fail.
+- Twig, used to render web pages: 3.32.1, up from 3.7.
+- PHPUnit, used only for development tests: 10.5.62, up from 10.0.
+
+On a Git installation, run `composer update phpmailer/phpmailer twig/twig phpunit/phpunit -W` before `php scripts/setup.php`. List all three packages: Composer cannot update only some of them while the lock file holds older versions of the others. The `-W` option lets Composer also update the packages they depend on. The setup script does not install or update Composer packages. Docker installations get the new versions when the image is rebuilt.
 
 ## BBS Directory Website Links
 
@@ -54,7 +58,7 @@ A BBS Directory entry whose website was stored as a bare hostname, such as `bbs.
 
 ```bash
 git pull
-composer update phpmailer/phpmailer
+composer update phpmailer/phpmailer twig/twig phpunit/phpunit -W
 php scripts/setup.php
 scripts/restart_daemons.sh
 ```
