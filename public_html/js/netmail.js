@@ -1392,7 +1392,7 @@ function searchMessages() {
     showLoading('#messagesContainer');
 
     // Store search terms for highlighting
-    currentSearchTerms = query.toLowerCase().split(/\s+/).filter(term => term.length > 1);
+    currentSearchTerms = parseSearchTerms(query);
 
     $.get(`/api/messages/search?q=${encodeURIComponent(query)}&type=netmail`)
         .done(function(data) {
@@ -1444,12 +1444,7 @@ function runAdvancedSearch() {
     showLoading('#messagesContainer');
 
     // Collect text search terms for highlighting
-    currentSearchTerms = [fromName, subject, body]
-        .filter(v => v.length > 0)
-        .join(' ')
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(term => term.length > 1);
+    currentSearchTerms = [fromName, subject, body].flatMap(parseSearchTerms);
 
     const params = new URLSearchParams({ type: 'netmail' });
     if (fromName) params.set('from_name', fromName);

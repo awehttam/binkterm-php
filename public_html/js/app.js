@@ -97,6 +97,13 @@ function parseEchomailMessage(messageText, storedKludgeLines = null, storedBotto
     };
 }
 
+// Split a search string into highlight terms: words, or "quoted phrases"
+function parseSearchTerms(query) {
+    return Array.from(String(query).toLowerCase().matchAll(/"([^"]*)"|([^\s"]+)/g),
+        match => (match[2] || match[1]).trim()
+    ).filter(term => term.length > 1);
+}
+
 // Smart text processing for mobile-friendly rendering
 function formatMessageText(messageText, searchTerms = [], forcePlain = false) {
     if (!messageText || messageText.trim() === '') {

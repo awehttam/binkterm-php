@@ -8,6 +8,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [BinkP Sessions](#binkp-sessions)
 - [Dependency Updates](#dependency-updates)
 - [BBS Directory Website Links](#bbs-directory-website-links)
+- [Message Search](#message-search)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -27,6 +28,10 @@ Make sure you have a current backup of your database and files before upgrading.
 ### BBS Directory
 
 - Website addresses entered without a prefix such as `http://` now link to the external site.
+
+### Message Search
+
+- Echomail and netmail searches now find messages that contain all of the words entered, in any order. Put text in double quotes to search for an exact phrase.
 
 ---
 
@@ -51,6 +56,14 @@ On a Git installation, run `composer update` before `php scripts/setup.php`. The
 ## BBS Directory Website Links
 
 A BBS Directory entry whose website was stored as a bare hostname, such as `bbs.example.com`, produced a link relative to your own site. BinktermPHP now adds `http://` to a website address that does not start with `http://`, `https://`, `ftp://`, `gopher://`, `gemini://`, `telnet://`, `ssh://` or `mailto:`. This applies to existing entries when they are displayed, and to entries as they are saved or imported.
+
+## Message Search
+
+A search for several words used to match only messages containing that exact text, so `moscow drone attack` did not find a message titled "Drone attack on Moscow". Each word must now appear in the subject, the message body or the sender name, but the words no longer need to be next to each other or in the order typed. A word also matches inside longer words: `attack` matches "attacked".
+
+To search for an exact phrase, enclose it in double quotes, as in `"drone attack"`. The subject and body fields of the advanced search follow the same rules; the sender name and message ID fields still match the text exactly as entered. PacketBBS searches behave the same way as web searches.
+
+The upgrade adds a database index on the echomail sender name to support these searches. New echomail cannot be written while the index is being built, which can take a while on a large message base, so upgrade at a quiet time.
 
 ## Upgrade Instructions
 

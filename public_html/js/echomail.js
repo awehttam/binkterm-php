@@ -2465,7 +2465,7 @@ function searchMessages() {
     showLoading('#messagesContainer');
 
     // Store search terms for highlighting
-    currentSearchTerms = query.toLowerCase().split(/\s+/).filter(term => term.length > 1);
+    currentSearchTerms = parseSearchTerms(query);
 
     let url = `/api/messages/search?q=${encodeURIComponent(query)}&type=echomail`;
     if (currentEchoarea) {
@@ -2567,12 +2567,7 @@ function runAdvancedSearch() {
     showLoading('#messagesContainer');
 
     // Collect text search terms for highlighting
-    currentSearchTerms = [fromName, subject, body, messageId]
-        .filter(v => v.length > 0)
-        .join(' ')
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(term => term.length > 1);
+    currentSearchTerms = [fromName, subject, body, messageId].flatMap(parseSearchTerms);
 
     const params = new URLSearchParams({ type: 'echomail' });
     if (fromName) params.set('from_name', fromName);

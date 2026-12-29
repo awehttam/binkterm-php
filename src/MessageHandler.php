@@ -2615,6 +2615,29 @@ class MessageHandler
     }
 
     /**
+     * Split a search string into the terms that must all match.
+     * Words are separate terms; text in double quotes is kept as one phrase.
+     *
+     * @param string $query Raw search string
+     * @return string[] At least one term; the raw string if nothing can be split out of it
+     */
+    private function splitSearchTerms(string $query): array
+    {
+        preg_match_all('/"([^"]*)"|([^\s"]+)/u', $query, $matches, PREG_SET_ORDER);
+
+        $terms = [];
+        foreach ($matches as $match) {
+            $term = trim($match[2] ?? $match[1]);
+            if ($term !== '') {
+                $terms[] = $term;
+            }
+        }
+
+        // Never return an empty list, which would match every message
+        return $terms ?: [$query];
+    }
+
+    /**
      * Build a SQL WHERE fragment for text-based message searches.
      * Returns [null, []] when no text search terms are present (date-only searches).
      *
@@ -2635,13 +2658,14 @@ class MessageHandler
                 $conditions[] = $tableAlias . 'from_name ILIKE ?';
                 $params[] = '%' . $searchParams['from_name'] . '%';
             }
-            if (!empty($searchParams['subject'])) {
-                $conditions[] = $tableAlias . 'subject ILIKE ?';
-                $params[] = '%' . $searchParams['subject'] . '%';
-            }
-            if (!empty($searchParams['body'])) {
-                $conditions[] = $tableAlias . 'message_text ILIKE ?';
-                $params[] = '%' . $searchParams['body'] . '%';
+            foreach (['subject' => 'subject', 'body' => 'message_text'] as $key => $column) {
+                if (empty($searchParams[$key])) {
+                    continue;
+                }
+                foreach ($this->splitSearchTerms($searchParams[$key]) as $term) {
+                    $conditions[] = $tableAlias . $column . ' ILIKE ?';
+                    $params[] = '%' . $term . '%';
+                }
             }
             if (!empty($searchParams['message_id'])) {
                 $conditions[] = $tableAlias . 'message_id ILIKE ?';
@@ -2651,11 +2675,11 @@ class MessageHandler
         }
 
         if ($query !== '') {
-            $searchTerm = '%' . $query . '%';
-            return [
-                '(' . $tableAlias . 'subject ILIKE ? OR ' . $tableAlias . 'message_text ILIKE ? OR ' . $tableAlias . 'from_name ILIKE ?)',
-                [$searchTerm, $searchTerm, $searchTerm]
-            ];
+            foreach ($this->splitSearchTerms($query) as $term) {
+                $conditions[] = '(' . $tableAlias . 'subject ILIKE ? OR ' . $tableAlias . 'message_text ILIKE ? OR ' . $tableAlias . 'from_name ILIKE ?)';
+                array_push($params, '%' . $term . '%', '%' . $term . '%', '%' . $term . '%');
+            }
+            return ['(' . implode(' AND ', $conditions) . ')', $params];
         }
 
         // No text search terms — caller handles date-only searches
