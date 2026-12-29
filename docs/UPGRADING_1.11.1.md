@@ -6,6 +6,7 @@ Make sure you have a current backup of your database and files before upgrading.
 
 - [Summary of Changes](#summary-of-changes)
 - [BinkP Sessions](#binkp-sessions)
+- [PHPMailer Upgrade](#phpmailer-upgrade)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -18,6 +19,10 @@ Make sure you have a current backup of your database and files before upgrading.
 - The BinkP server now enforces its read timeout explicitly. Connections that opened a socket and never sent anything could previously leave a server child process blocked indefinitely; they are now dropped and logged as failed after the configured BinkP timeout (300 seconds by default).
 - When a remote system refuses a BinkP handshake with a busy or error message (for example "Too many servers"), BinktermPHP no longer sends that same message back to the remote. The failed session is still logged.
 
+### Dependencies
+
+- PHPMailer 7.4 or later is now required, because earlier releases have published security advisories. Git installations must update the package with Composer.
+
 ---
 
 ## BinkP Sessions
@@ -28,12 +33,19 @@ Separately, a peer that connected and then sent nothing could leave the forked B
 
 Previously, when a remote mailer ended the handshake with a busy (`M_BSY`) or error (`M_ERR`) message, the outgoing session answered with an `M_ERR` repeating the remote's own message. The remote already knows why it refused the session, so the echo was redundant and made logs misleading. An `M_ERR` is now sent only for handshake failures that BinktermPHP detects itself, such as an authentication failure.
 
+## PHPMailer Upgrade
+
+BinktermPHP uses PHPMailer to send email. The minimum version is now 7.4, up from 6.8. PHPMailer releases before 7.4.0 have published security advisories, including header injection issues, and Composer refuses to install them on a fresh dependency resolution, which made Docker image builds fail.
+
+On a Git installation, run `composer update phpmailer/phpmailer` before `php scripts/setup.php`. The setup script does not install or update Composer packages. Docker installations get the new version when the image is rebuilt.
+
 ## Upgrade Instructions
 
 ### From Git
 
 ```bash
 git pull
+composer update phpmailer/phpmailer
 php scripts/setup.php
 scripts/restart_daemons.sh
 ```
