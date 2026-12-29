@@ -22,7 +22,7 @@ Make sure you have a current backup of your database and files before upgrading.
 
 ### Dependencies
 
-- Newer releases of PHPMailer, Twig and PHPUnit are now required, because earlier releases have published security advisories. Git installations must update these packages with Composer.
+- Newer releases of PHPMailer, Twig and PHPUnit are now required, because earlier releases have published security advisories. Git installations must run `composer update`.
 
 ### BBS Directory
 
@@ -46,7 +46,7 @@ The minimum versions of three Composer packages have been raised to releases wit
 - Twig, used to render web pages: 3.32.1, up from 3.7.
 - PHPUnit, used only for development tests: 10.5.62, up from 10.0.
 
-On a Git installation, run `composer update phpmailer/phpmailer twig/twig phpunit/phpunit -W` before `php scripts/setup.php`. List all three packages: Composer cannot update only some of them while the lock file holds older versions of the others. The `-W` option lets Composer also update the packages they depend on. The setup script does not install or update Composer packages. Docker installations get the new versions when the image is rebuilt.
+On a Git installation, run `composer update` before `php scripts/setup.php`. The setup script does not install or update Composer packages. Docker installations get the new versions when the image is rebuilt.
 
 ## BBS Directory Website Links
 
@@ -58,7 +58,7 @@ A BBS Directory entry whose website was stored as a bare hostname, such as `bbs.
 
 ```bash
 git pull
-composer update phpmailer/phpmailer twig/twig phpunit/phpunit -W
+composer update
 php scripts/setup.php
 scripts/restart_daemons.sh
 ```
