@@ -119,7 +119,7 @@ See **[docs/FileAreas.md — File Area Rules](FileAreas.md#file-area-rules)** fo
 **Admin → BBS Directory** provides:
 
 - **Pending queue**: approve or reject user-submitted entries
-- **Create / Edit**: add or modify any entry with fields for name, sysop, location, telnet address, SSH address, website, software, OS, and notes (public-facing)
+- **Create / Edit**: add or modify any entry with fields for name, sysop, location, telnet address, SSH address, website, software, OS, and notes (public-facing). A website address without a recognised prefix (`http://`, `https://`, `ftp://`, `gopher://`, `gemini://`, `telnet://`, `ssh://` or `mailto:`) is given `http://`, whether it is entered here, submitted by a user or imported
 - **Local flag**: mark an entry as local to protect it from import overwrites (see below)
 - **Source badge**: each entry shows whether it originated from an auto source (robot, import) or was manually added
 

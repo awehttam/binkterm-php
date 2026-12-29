@@ -7,6 +7,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [Summary of Changes](#summary-of-changes)
 - [BinkP Sessions](#binkp-sessions)
 - [PHPMailer Upgrade](#phpmailer-upgrade)
+- [BBS Directory Website Links](#bbs-directory-website-links)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -23,6 +24,10 @@ Make sure you have a current backup of your database and files before upgrading.
 
 - PHPMailer 7.4 or later is now required, because earlier releases have published security advisories. Git installations must update the package with Composer.
 
+### BBS Directory
+
+- Website addresses entered without a prefix such as `http://` now link to the external site.
+
 ---
 
 ## BinkP Sessions
@@ -38,6 +43,10 @@ Previously, when a remote mailer ended the handshake with a busy (`M_BSY`) or er
 BinktermPHP uses PHPMailer to send email. The minimum version is now 7.4, up from 6.8. PHPMailer releases before 7.4.0 have published security advisories, including header injection issues, and Composer refuses to install them on a fresh dependency resolution, which made Docker image builds fail.
 
 On a Git installation, run `composer update phpmailer/phpmailer` before `php scripts/setup.php`. The setup script does not install or update Composer packages. Docker installations get the new version when the image is rebuilt.
+
+## BBS Directory Website Links
+
+A BBS Directory entry whose website was stored as a bare hostname, such as `bbs.example.com`, produced a link relative to your own site. BinktermPHP now adds `http://` to a website address that does not start with `http://`, `https://`, `ftp://`, `gopher://`, `gemini://`, `telnet://`, `ssh://` or `mailto:`. This applies to existing entries when they are displayed, and to entries as they are saved or imported.
 
 ## Upgrade Instructions
 

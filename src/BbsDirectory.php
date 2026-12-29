@@ -48,7 +48,7 @@ class BbsDirectory
             WHERE status = 'active'
             ORDER BY LOWER(name) ASC
         ");
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return array_map([self::class, 'normalizeRow'], $stmt->fetchAll(\PDO::FETCH_ASSOC));
     }
 
     /**
@@ -65,7 +65,7 @@ class BbsDirectory
             WHERE d.status = 'pending'
             ORDER BY d.created_at ASC
         ");
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return array_map([self::class, 'normalizeRow'], $stmt->fetchAll(\PDO::FETCH_ASSOC));
     }
 
     /**
@@ -140,7 +140,7 @@ class BbsDirectory
             ':os'          => $data['os'] ?? null,
             ':telnet_host' => $data['telnet_host'] ?? null,
             ':telnet_port' => isset($data['telnet_port']) ? (int)$data['telnet_port'] : 23,
-            ':website'     => $data['website'] ?? null,
+            ':website'     => self::normalizeWebsiteUrl($data['website'] ?? null),
             ':notes'       => $data['notes'] ?? null,
             ':latitude'    => $coords['latitude'],
             ':longitude'   => $coords['longitude'],
@@ -197,7 +197,7 @@ class BbsDirectory
             $stmt->execute([$perPage, $offset]);
         }
 
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return array_map([self::class, 'normalizeRow'], $stmt->fetchAll(\PDO::FETCH_ASSOC));
     }
 
     /**
@@ -211,7 +211,7 @@ class BbsDirectory
         $stmt = $this->db->prepare("SELECT * FROM bbs_directory WHERE id = ?");
         $stmt->execute([$id]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        return $row ?: null;
+        return $row ? self::normalizeRow($row) : null;
     }
 
     /**
@@ -226,7 +226,7 @@ class BbsDirectory
         $stmt = $this->db->prepare("SELECT * FROM bbs_directory WHERE id = ? AND status = 'active'");
         $stmt->execute([$id]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        return $row ?: null;
+        return $row ? self::normalizeRow($row) : null;
     }
 
     /**
@@ -297,7 +297,7 @@ class BbsDirectory
                     ':telnet_host' => $telnetHost,
                     ':telnet_port' => $telnetPort,
                     ':ssh_port'    => isset($data['ssh_port']) && $data['ssh_port'] !== '' ? (int)$data['ssh_port'] : null,
-                    ':website'     => $data['website'] ?? null,
+                    ':website'     => self::normalizeWebsiteUrl($data['website'] ?? null),
                     ':software'    => $data['software'] ?? null,
                     ':latitude'    => $coords['latitude'],
                     ':longitude'   => $coords['longitude'],
@@ -353,7 +353,7 @@ class BbsDirectory
             ':telnet_host' => $telnetHost,
             ':telnet_port' => $telnetPort,
             ':ssh_port'    => isset($data['ssh_port']) && $data['ssh_port'] !== '' ? (int)$data['ssh_port'] : null,
-            ':website'     => $data['website'] ?? null,
+            ':website'     => self::normalizeWebsiteUrl($data['website'] ?? null),
             ':software'    => $data['software'] ?? null,
             ':latitude'    => $coords['latitude'],
             ':longitude'   => $coords['longitude'],
@@ -401,7 +401,7 @@ class BbsDirectory
             ':os'          => $data['os'] ?? null,
             ':telnet_host' => $data['telnet_host'] ?? null,
             ':telnet_port' => isset($data['telnet_port']) ? (int)$data['telnet_port'] : 23,
-            ':website'     => $data['website'] ?? null,
+            ':website'     => self::normalizeWebsiteUrl($data['website'] ?? null),
             ':notes'       => $data['notes'] ?? null,
             ':latitude'    => $coords['latitude'],
             ':longitude'   => $coords['longitude'],
@@ -412,6 +412,42 @@ class BbsDirectory
 
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
         return (int)$row['id'];
+    }
+
+    /**
+     * Give a website address an http:// prefix when it has no recognised one, so
+     * that links to it are not treated as relative to this site.
+     *
+     * Only the listed schemes are kept. Anything else before a colon is taken to be
+     * part of the address (a host:port pair) or unsafe to link (javascript:, data:).
+     *
+     * @param mixed $website
+     * @return string|null Null when given null; an empty string when given a blank value
+     */
+    public static function normalizeWebsiteUrl($website): ?string
+    {
+        if ($website === null) {
+            return null;
+        }
+
+        $url = trim((string)$website);
+        if ($url === '' || preg_match('#^(?:(?:https?|ftp|gopher|gemini|telnet|ssh)://|mailto:)#i', $url)) {
+            return $url;
+        }
+
+        // Protocol-relative addresses (//host) already carry the slashes
+        return 'http://' . ltrim($url, '/');
+    }
+
+    /**
+     * Apply output normalization to a bbs_directory row.
+     */
+    private static function normalizeRow(array $row): array
+    {
+        if (isset($row['website'])) {
+            $row['website'] = self::normalizeWebsiteUrl($row['website']);
+        }
+        return $row;
     }
 
     /**
@@ -514,7 +550,7 @@ class BbsDirectory
             ':os'          => $data['os'] ?? null,
             ':telnet_host' => $data['telnet_host'] ?? null,
             ':telnet_port' => isset($data['telnet_port']) ? (int)$data['telnet_port'] : 23,
-            ':website'     => $data['website'] ?? null,
+            ':website'     => self::normalizeWebsiteUrl($data['website'] ?? null),
             ':notes'       => $data['notes'] ?? null,
             ':latitude'    => $coords['latitude'],
             ':longitude'   => $coords['longitude'],
@@ -628,7 +664,7 @@ class BbsDirectory
             ':telnet_host' => $mergedTelnetHost,
             ':telnet_port' => $mergedTelnetPort,
             ':ssh_port'    => $nullCoalesce($keep['ssh_port'], $discard['ssh_port']),
-            ':website'     => $nullCoalesce($keep['website'],  $discard['website']),
+            ':website'     => self::normalizeWebsiteUrl($nullCoalesce($keep['website'],  $discard['website'])),
             ':software'    => $nullCoalesce($keep['software'], $discard['software']),
             ':notes'       => $nullCoalesce($keep['notes'],    $discard['notes']),
             ':latitude'    => $coords['latitude'],
