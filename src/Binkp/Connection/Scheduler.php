@@ -102,6 +102,10 @@ class Scheduler
 
     private function refreshConfig(): void
     {
+        // BbsConfig caches bbs.json for the life of the process; drop the cache
+        // so settings saved in the admin UI apply from this pass on.
+        BbsConfig::reload();
+
         try {
             $this->config->reloadConfig();
         } catch (\Throwable $e) {
