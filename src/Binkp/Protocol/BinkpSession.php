@@ -16,6 +16,7 @@
 
 namespace BinktermPHP\Binkp\Protocol;
 
+use BinktermPHP\Binkp\InboundReceipts;
 use BinktermPHP\Binkp\Config\BinkpConfig;
 use BinktermPHP\Version;
 
@@ -47,6 +48,10 @@ class BinkpSession
     private $currentFile;
     private $fileHandle;
     private $filesReceived;
+
+    /** @var string|null Identifies this session in inbound file receipts */
+    private ?string $receiptSessionId = null;
+
     private $filesSent;
     /** @var array<string,int> Mapping of filename => freq_outbound.id for FREQ files sent this session */
     private array $freqOutboundSent = [];
@@ -2119,14 +2124,17 @@ class BinkpSession
 
         $inboundPath = $this->config->getInboundPath();
         $filepath = $inboundPath . '/' . $filename;
-        $tmpPath   = $filepath . '.tmp';
+        // The temp name is per-session so that two sessions receiving the same
+        // filename at once cannot write into each other's data.
+        $this->receiptSessionId ??= bin2hex(random_bytes(8));
+        $tmpPath = $filepath . '.' . $this->receiptSessionId . '.tmp';
+        $this->currentFile['tmpPath'] = $tmpPath;
 
         // Handle resume if offset > 0
         if ($offset > 0) {
-            // Try resuming the temp file; fall back to the final file if the
-            // temp was already renamed (e.g. after a crash-recovery scenario).
-            $resumePath = file_exists($tmpPath) ? $tmpPath : $filepath;
-            $this->fileHandle = fopen($resumePath, 'r+b');
+            // Only this session's own temp file can be resumed. A file already
+            // in inbound is never reopened for writing.
+            $this->fileHandle = file_exists($tmpPath) ? fopen($tmpPath, 'r+b') : false;
             if ($this->fileHandle) {
                 fseek($this->fileHandle, $offset);
                 $this->currentFile['received'] = $offset;
@@ -2163,7 +2171,7 @@ class BinkpSession
                 $inboundPath    = $this->config->getInboundPath();
                 $originalName   = $this->currentFile['name'];
                 $finalPath      = $inboundPath . '/' . $originalName;
-                $tmpPath        = $finalPath . '.tmp';
+                $tmpPath        = $this->currentFile['tmpPath'];
 
                 // If a file with the same name already exists, pick a unique name
                 // so we do not clobber it.
@@ -2179,6 +2187,22 @@ class BinkpSession
                         $counter++;
                     } while (file_exists($finalPath));
                     $this->log("Inbound collision — saving as '{$localName}' instead of '{$originalName}'", 'DEBUG');
+                }
+
+                // Written before the rename so the packet processor never sees a
+                // file without its receipt. A failure must not abort the session
+                // before M_GOT; the file just cannot be claimed as an attachment.
+                try {
+                    (new InboundReceipts($inboundPath))->record(
+                        $localName,
+                        $tmpPath,
+                        $originalName,
+                        (string)$this->remoteAddress,
+                        !$this->isInsecureSession,
+                        $this->receiptSessionId
+                    );
+                } catch (\Throwable $e) {
+                    $this->log("Failed to record inbound receipt for {$localName}: " . $e->getMessage(), 'ERROR');
                 }
 
                 if (!rename($tmpPath, $finalPath)) {
@@ -2766,8 +2790,7 @@ class BinkpSession
         }
 
         if ($this->currentFile) {
-            $inboundPath = $this->config->getInboundPath();
-            $tmpPath = $inboundPath . '/' . $this->currentFile['name'] . '.tmp';
+            $tmpPath = $this->currentFile['tmpPath'];
             if (file_exists($tmpPath) && $this->currentFile['received'] < $this->currentFile['size']) {
                 unlink($tmpPath);
                 $this->log("Deleted incomplete temp file: " . $this->currentFile['name'], 'DEBUG');

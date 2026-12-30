@@ -9,6 +9,8 @@ require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../src/functions.php';
 
 use BinktermPHP\BinkdProcessor;
+use BinktermPHP\Binkp\Config\BinkpConfig;
+use BinktermPHP\Binkp\InboundReceipts;
 use BinktermPHP\Binkp\Logger;
 use BinktermPHP\Config;
 use BinktermPHP\Database;
@@ -193,7 +195,11 @@ try {
             continue; // Leave TIC files — they may still be waiting for their data file
         }
         if ($ext === 'tmp') {
-            continue; // Leave .tmp files — they are being actively received by the binkp session
+            // Being received by a binkp session, unless untouched for a day
+            if ((int)@filemtime($file) < $staleCutoff) {
+                @unlink($file);
+            }
+            continue;
         }
 
         $mtime = @filemtime($file);
@@ -213,6 +219,8 @@ try {
             $logger->info('Deleted stale unprocessed file: ' . basename($file));
         }
     }
+
+    (new InboundReceipts(BinkpConfig::getInstance()->getInboundPath()))->prune();
 
     // TODO: Process outbound queue (send pending messages)
 

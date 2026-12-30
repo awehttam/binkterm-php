@@ -16,6 +16,7 @@
 
 namespace BinktermPHP;
 
+use BinktermPHP\Binkp\InboundReceipts;
 use BinktermPHP\Binkp\Config\BinkpConfig;
 use BinktermPHP\Binkp\Logger;
 use BinktermPHP\Version;
@@ -24,6 +25,13 @@ class BinkdProcessor
 {
     private $db;
     private $inboundPath;
+
+    /** @var array<string,mixed>|null Delivery receipt of the packet being processed */
+    private ?array $packetReceipt = null;
+
+    /** @var array<string,mixed>|null Delivery receipt of the bundle being unpacked */
+    private ?array $bundleReceipt = null;
+
     private $outboundPath;
     private $config;
     private Logger $logger;
@@ -148,6 +156,7 @@ class BinkdProcessor
     {
         $packetName = basename($filename);
         $this->logPacket($filename, 'IN', 'pending');
+        $this->loadPacketReceipt($filename);
 
         // Check for metadata file indicating insecure session
         $metadataFile = $filename . '.meta';
@@ -307,6 +316,9 @@ class BinkdProcessor
         $packetName = basename($filename);
         $this->log("[RESCAN] Processing kept packet $packetName");
 
+        // Kept packets have no delivery receipt, so they claim no attachments
+        $this->packetReceipt = null;
+
         $handle = fopen($filename, 'rb');
         if (!$handle) {
             throw new \RuntimeException("Cannot open packet file: $filename");
@@ -343,6 +355,19 @@ class BinkdProcessor
         $this->log("[RESCAN] $packetName: $imported imported, $failed failed");
 
         return ['imported' => $imported, 'failed' => $failed];
+    }
+
+    /**
+     * Note who delivered a packet. Packets unpacked from a bundle take the
+     * bundle's receipt.
+     */
+    private function loadPacketReceipt(string $filename): void
+    {
+        $this->packetReceipt = $this->bundleReceipt;
+
+        if ($this->packetReceipt === null && realpath(dirname($filename)) === realpath($this->inboundPath)) {
+            $this->packetReceipt = (new InboundReceipts($this->inboundPath))->get(basename($filename));
+        }
     }
 
     private function parsePacketHeader($header)
@@ -1266,41 +1291,29 @@ class BinkdProcessor
             return;
         }
 
-        // Extract just the filename (remove path if present)
-        $filename = basename($subject);
-
-        // Clean up filename - remove any invalid characters
-        $filename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename);
+        // Extract just the filename. Senders may use DOS paths, which basename()
+        // does not split on every platform.
+        $requestedName = basename(str_replace('\\', '/', $subject));
+        $filename = InboundReceipts::sanitizeFilename($requestedName);
 
         if (empty($filename)) {
             $this->log("[BINKD] Could not extract valid filename from subject: {$subject}");
             return;
         }
 
-        // Look for file in inbound directory
-        $filePath = $this->inboundPath . '/' . $filename;
-
-        // Try case-insensitive search if exact match not found (Windows compatibility)
-        if (!file_exists($filePath)) {
-            $files = glob($this->inboundPath . '/*', GLOB_NOSORT);
-            foreach ($files as $file) {
-                if (strcasecmp(basename($file), $filename) === 0) {
-                    $filePath = $file;
-                    $filename = basename($file); // Use actual filename with correct case
-                    break;
-                }
-            }
-        }
-
-        if (!file_exists($filePath)) {
-            $this->log("[BINKD] File attachment not found: {$filename} (expected at {$filePath})");
+        if ($this->packetReceipt === null) {
+            $this->log("[BINKD] File attachment not delivered, no record of who sent the packet: {$filename}");
             return;
         }
 
-        if (!is_file($filePath)) {
-            $this->log("[BINKD] File attachment path exists but is not a file: {$filePath}");
+        // Only a file delivered by the same system as the netmail qualifies
+        $receipts = new InboundReceipts($this->inboundPath);
+        $localName = $receipts->findAttachment($this->packetReceipt, $requestedName);
+        if ($localName === null) {
+            $this->log("[BINKD] File attachment not found from {$this->packetReceipt['peer']}: {$filename}");
             return;
         }
+        $filePath = $this->inboundPath . '/' . $localName;
 
         // Store the attachment using FileAreaManager
         try {
@@ -1312,6 +1325,7 @@ class BinkdProcessor
                 $netmailId,
                 $fromAddr
             );
+            $receipts->remove($localName);
 
             $this->log("[BINKD] Stored netmail attachment: {$filename} -> file_id={$fileId} for netmail_id={$netmailId}");
         } catch (\Exception $e) {
@@ -2498,6 +2512,7 @@ class BinkdProcessor
     {
         $extension = strtolower(pathinfo($bundleFile, PATHINFO_EXTENSION));
         $processed = 0;
+        $this->bundleReceipt = (new InboundReceipts($this->inboundPath))->get(basename($bundleFile));
         $tempDir = $this->inboundPath . '/temp_' . time() . '_' . rand(1000, 9999);
         
         try {
@@ -2521,6 +2536,7 @@ class BinkdProcessor
         } finally {
             // Always clean up temporary directory
             $this->cleanupTempDir($tempDir);
+            $this->bundleReceipt = null;
         }
         
         $this->logPacket($bundleFile, 'IN', $processed > 0 ? 'processed' : 'empty');
@@ -2732,6 +2748,9 @@ class BinkdProcessor
             $dest = $this->inboundPath . '/' . basename($file);
             if (rename($file, $dest)) {
                 $this->log("[BINKD] Moved non-packet file to inbound: " . basename($file));
+                if ($this->bundleReceipt !== null) {
+                    (new InboundReceipts($this->inboundPath))->inherit($this->bundleReceipt, basename($file));
+                }
             } else {
                 $this->log("[BINKD] Failed to move non-packet file to inbound: " . basename($file));
                 unlink($file);

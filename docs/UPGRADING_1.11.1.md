@@ -5,6 +5,7 @@ Make sure you have a current backup of your database and files before upgrading.
 ## Table of Contents
 
 - [Summary of Changes](#summary-of-changes)
+- [Netmail File Attachments](#netmail-file-attachments)
 - [BinkP Sessions](#binkp-sessions)
 - [Dependency Updates](#dependency-updates)
 - [BBS Directory Website Links](#bbs-directory-website-links)
@@ -14,6 +15,11 @@ Make sure you have a current backup of your database and files before upgrading.
   - [Using the Installer](#using-the-installer)
 
 ## Summary of Changes
+
+### Netmail File Attachments
+
+- **Security fix:** a netmail file attach can now only deliver a file sent by the same system as the netmail. Previously it could deliver another system's file, including a pending mail packet.
+- Files still waiting in the inbound directory at the time of the upgrade are not attached to netmail.
 
 ### BinkP Sessions
 
@@ -34,6 +40,14 @@ Make sure you have a current backup of your database and files before upgrading.
 - Echomail and netmail searches now find messages that contain all of the words entered, in any order. Put text in double quotes to search for an exact phrase.
 
 ---
+
+## Netmail File Attachments
+
+A netmail file attach names its file in the subject line. BinktermPHP looked for that name among all files in the inbound directory without checking which system had sent the file. A netmail could therefore claim a file that another system had sent, including a mail packet that had not yet been processed. When two files had the same name, the recipient could also be given the older one by mistake.
+
+BinktermPHP now records which system delivered each received file, in a `.receipts` subdirectory of the inbound directory. A file is attached only if it arrived in the same session as the netmail, or if both arrived in password-authenticated sessions from the same address. Mail packets, packet bundles and TIC files are never attached.
+
+Files received before the upgrade have no such record. If netmail packets are waiting to be processed, run `php scripts/process_packets.php` before upgrading so that their attachments are delivered. A file that is not attached is handled like any other unclaimed inbound file: after a day it is moved to `data/inbound/unprocessed/`, or deleted if `BINKP_DELETE_UNPROCESSED_FILES` is enabled. The same applies to a packet copied into the inbound directory by hand, since no system delivered it.
 
 ## BinkP Sessions
 
