@@ -81,6 +81,12 @@ The upgrade adds a database index on the echomail sender name to support these s
 
 ## Upgrade Instructions
 
+Before upgrading, process any waiting inbound packets so that their [netmail file attachments](#netmail-file-attachments) are delivered:
+
+```bash
+php scripts/process_packets.php
+```
+
 ### From Git
 
 ```bash
