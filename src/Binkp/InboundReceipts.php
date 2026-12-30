@@ -173,6 +173,18 @@ class InboundReceipts
         }
     }
 
+    /**
+     * File name named by a netmail file attach subject, which may be a full
+     * path from the sending system. DOS separators and drive letters are
+     * removed here because basename() only understands them on Windows.
+     */
+    public static function filenameFromSubject(string $subject): string
+    {
+        $name = basename(str_replace('\\', '/', trim($subject)));
+
+        return preg_replace('/^[A-Za-z]:/', '', $name);
+    }
+
     public static function sanitizeFilename(string $filename): string
     {
         return preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename);

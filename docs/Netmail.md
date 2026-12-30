@@ -25,7 +25,7 @@ separate "sender copy" and "recipient copy". Notable columns:
 | `user_id` | **Overloaded.** See [Ownership and visibility](#ownership-and-visibility) below — this is *not* reliably "the mailbox owner". |
 | `from_address` / `to_address` | Real routable FTN addresses. Both matter — unlike echomail, where `to_name` is decorative. |
 | `from_name` / `to_name` | Display names. `to_name` participates in ownership matching. |
-| `subject` | Free text. For a file-attach netmail the subject *is* the filename (FTN convention). |
+| `subject` | Free text. For a file-attach netmail the subject *is* the filename (FTN convention). Inbound subjects may carry a DOS or Unix path; only the file name is used to match the received file. |
 | `message_text` | Body, stored UTF-8, kludges stripped out. |
 | `raw_message_bytes` | Original wire bytes when preserved (for art/rendering fidelity). |
 | `message_charset` | Canonical iconv charset name (`CP437`, `UTF-8`, …) as normalized by `BinkpConfig::normalizeCharset()`. Use this for encode/decode, not the raw `CHRS`. |

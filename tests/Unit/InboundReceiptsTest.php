@@ -72,6 +72,15 @@ final class InboundReceiptsTest extends TestCase
         }
     }
 
+    public function testTakesTheFileNameFromAPathInTheSubject(): void
+    {
+        $subjects = ['C:\\DIR\\FILE.EXT', 'C:FILE.EXT', '/dir/FILE.EXT', 'FILE.EXT'];
+
+        foreach ($subjects as $subject) {
+            self::assertSame('FILE.EXT', InboundReceipts::filenameFromSubject($subject), $subject);
+        }
+    }
+
     public function testPruneRemovesOnlyOldReceipts(): void
     {
         $this->receive('OLD.ZIP', 'OLD.ZIP', '999:1/2', 's1');

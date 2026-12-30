@@ -1291,9 +1291,7 @@ class BinkdProcessor
             return;
         }
 
-        // Extract just the filename. Senders may use DOS paths, which basename()
-        // does not split on every platform.
-        $requestedName = basename(str_replace('\\', '/', $subject));
+        $requestedName = InboundReceipts::filenameFromSubject($subject);
         $filename = InboundReceipts::sanitizeFilename($requestedName);
 
         if (empty($filename)) {

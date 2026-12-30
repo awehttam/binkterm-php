@@ -20,6 +20,7 @@ Make sure you have a current backup of your database and files before upgrading.
 
 - **Security fix:** a netmail file attach can now only deliver a file sent by the same system as the netmail. Previously it could deliver another system's file, including a pending mail packet.
 - Files still waiting in the inbound directory at the time of the upgrade are not attached to netmail.
+- File attaches whose subject is a DOS or Windows path are now delivered on Linux and other non-Windows hosts.
 
 ### BinkP Sessions
 
@@ -48,6 +49,8 @@ A netmail file attach names its file in the subject line. BinktermPHP looked for
 BinktermPHP now records which system delivered each received file, in a `.receipts` subdirectory of the inbound directory. A file is attached only if it arrived in the same session as the netmail, or if both arrived in password-authenticated sessions from the same address. Mail packets, packet bundles and TIC files are never attached.
 
 Files received before the upgrade have no such record. If netmail packets are waiting to be processed, run `php scripts/process_packets.php` before upgrading so that their attachments are delivered. A file that is not attached is handled like any other unclaimed inbound file: after a day it is moved to `data/inbound/unprocessed/`, or deleted if `BINKP_DELETE_UNPROCESSED_FILES` is enabled. The same applies to a packet copied into the inbound directory by hand, since no system delivered it.
+
+Some software puts the full path of the file in the subject, such as `C:\OUTBOUND\FILE.ZIP`. On Linux and other non-Windows hosts, BinktermPHP did not find the file for such a subject, so the netmail arrived without its attachment. Only the file name is now used, and a leading drive letter is ignored.
 
 ## BinkP Sessions
 
