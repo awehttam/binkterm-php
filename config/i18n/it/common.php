@@ -5938,6 +5938,8 @@ return [
     'ui.admin.bbs_settings.screening.signal_tor' => 'Nodo di uscita Tor',
     'ui.admin.bbs_settings.screening.signal_email_mx' => 'MX del dominio e-mail',
     'ui.admin.bbs_settings.screening.signal_disposable' => 'Dominio e-mail usa e getta',
+    'ui.admin.bbs_settings.screening.signal_known_attacker' => 'Indirizzo di aggressore noto',
+    'ui.admin.bbs_settings.screening.known_attacker_help' => 'Indirizzi IPv4 che hanno attaccato honeypot nelle ultime 48 ore. Elenco di',
     'ui.admin.bbs_settings.screening.save' => 'Salva impostazioni di controllo',
     'ui.admin.bbs_settings.screening.saved_success' => 'Impostazioni del controllo delle registrazioni salvate.',
     'ui.admin.bbs_settings.screening.save_failed' => 'Impossibile salvare le impostazioni di controllo.',

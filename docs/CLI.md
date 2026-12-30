@@ -390,10 +390,11 @@ php scripts/binkp_status.php --json
 ```
 
 ### Automated Scheduler
-The scheduler daemon also refreshes the registration-screening Tor exit node
-list every 6 hours (when screening and its Tor signal are enabled in
-Admin → Settings), gated so it runs at most once per window regardless of the
-daemon tick.
+The scheduler daemon also refreshes the registration-screening cache lists: the
+Tor exit node list and the known attacker list every 6 hours, and the disposable
+email domain list every 24 hours. A list is refreshed only when screening and its
+signal are enabled in Admin → BBS Settings, at most once per window regardless of
+the daemon tick.
 
 ```bash
 # Start scheduler daemon
@@ -597,6 +598,22 @@ php scripts/update_tor_exit_list.php --verbose
 
 Set `TOR_EXIT_LIST_URL` in `.env` to override the download source, and
 `SCREENING_TOR_REFRESH_HOURS` to change the scheduler refresh interval.
+
+### Update Known Attacker List
+
+Downloads [NetAPI's compromised IP list](https://netapi.com/compromised-ips/)
+(CC BY 4.0) and refreshes the `known_attacker_ips` cache table used by the
+registration screening feature's `known_attacker` signal. When that signal is
+enabled, `binkp_scheduler.php` runs this automatically, immediately when it finds
+the cache empty and then every 6 hours.
+
+```bash
+php scripts/update_known_attacker_list.php
+php scripts/update_known_attacker_list.php --verbose
+```
+
+Set `KNOWN_ATTACKER_LIST_URL` in `.env` to override the download source, and
+`SCREENING_ATTACKER_REFRESH_HOURS` to change the scheduler refresh interval.
 
 ### Update Disposable Email Domain List
 

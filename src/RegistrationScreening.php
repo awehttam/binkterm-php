@@ -75,6 +75,7 @@ class RegistrationScreening
             $flags = array_merge(
                 $this->runDnsSignals($ipAddress, $emailDomain, $signals),
                 $this->checkTorExit($ipAddress, $signals['tor_exit'] ?? []),
+                $this->checkKnownAttacker($ipAddress, $signals['known_attacker'] ?? []),
                 $this->checkVelocity($ipAddress, $signals['velocity'] ?? []),
                 $this->checkDisposableEmail($emailDomain, $signals['disposable_email'] ?? [])
             );
@@ -225,6 +226,30 @@ class RegistrationScreening
             }
         } catch (\Throwable $e) {
             getServerLogger()->warning('RegistrationScreening: tor_exit check failed: ' . $e->getMessage());
+        }
+        return [];
+    }
+
+    /**
+     * @return array<int, array{type: string, detail: string, weight: int}>
+     */
+    private function checkKnownAttacker(string $ipAddress, array $cfg): array
+    {
+        if (empty($cfg['enabled']) || $ipAddress === '') {
+            return [];
+        }
+        try {
+            $stmt = $this->db->prepare('SELECT 1 FROM known_attacker_ips WHERE ip_address = ?::inet LIMIT 1');
+            $stmt->execute([$ipAddress]);
+            if ($stmt->fetchColumn() !== false) {
+                return [[
+                    'type' => 'known_attacker',
+                    'detail' => 'IP is on the NetAPI attacker list (https://netapi.com/compromised-ips/)',
+                    'weight' => (int)($cfg['weight'] ?? 30),
+                ]];
+            }
+        } catch (\Throwable $e) {
+            getServerLogger()->warning('RegistrationScreening: known_attacker check failed: ' . $e->getMessage());
         }
         return [];
     }

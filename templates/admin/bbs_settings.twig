@@ -550,6 +550,17 @@
                             <label class="form-label" for="bbsScreeningDisposableWeight">{{ t('ui.admin.bbs_settings.screening.weight', {}, locale, ['common']) }}</label>
                             <input type="number" class="form-control" id="bbsScreeningDisposableWeight" min="0" max="1000" step="1">
                         </div>
+                        <div class="col-md-4">
+                            <h6 class="mb-2">{{ t('ui.admin.bbs_settings.screening.signal_known_attacker', {}, locale, ['common']) }}</h6>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="bbsScreeningAttackerEnabled">
+                                <label class="form-check-label" for="bbsScreeningAttackerEnabled">{{ t('ui.admin.bbs_settings.screening.signal_enabled', {}, locale, ['common']) }}</label>
+                            </div>
+                            <label class="form-label" for="bbsScreeningAttackerWeight">{{ t('ui.admin.bbs_settings.screening.weight', {}, locale, ['common']) }}</label>
+                            <input type="number" class="form-control" id="bbsScreeningAttackerWeight" min="0" max="1000" step="1">
+                            <small class="text-muted">{{ t('ui.admin.bbs_settings.screening.known_attacker_help', {}, locale, ['common']) }}
+                                <a href="https://netapi.com/compromised-ips/" target="_blank" rel="noopener">NetAPI</a> (CC BY 4.0)</small>
+                        </div>
                     </div>
                     <button type="button" class="btn btn-primary mt-3" onclick="saveBbsScreening()">{{ t('ui.admin.bbs_settings.screening.save', {}, locale, ['common']) }}</button>
                 </div>
@@ -862,6 +873,9 @@ function loadBbsScreening() {
             document.getElementById('bbsScreeningTorEnabled').checked = sig.tor_exit ? !!sig.tor_exit.enabled : true;
             num('bbsScreeningTorWeight', sig.tor_exit && sig.tor_exit.weight, 15);
 
+            document.getElementById('bbsScreeningAttackerEnabled').checked = sig.known_attacker ? !!sig.known_attacker.enabled : true;
+            num('bbsScreeningAttackerWeight', sig.known_attacker && sig.known_attacker.weight, 30);
+
             document.getElementById('bbsScreeningMxEnabled').checked = sig.email_mx ? !!sig.email_mx.enabled : true;
             num('bbsScreeningMxWeight', sig.email_mx && sig.email_mx.weight, 10);
 
@@ -896,6 +910,10 @@ function saveBbsScreening() {
             tor_exit: {
                 enabled: document.getElementById('bbsScreeningTorEnabled').checked,
                 weight: intVal('bbsScreeningTorWeight') || 0
+            },
+            known_attacker: {
+                enabled: document.getElementById('bbsScreeningAttackerEnabled').checked,
+                weight: intVal('bbsScreeningAttackerWeight') || 0
             },
             email_mx: {
                 enabled: document.getElementById('bbsScreeningMxEnabled').checked,

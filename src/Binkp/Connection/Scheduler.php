@@ -28,6 +28,7 @@ use BinktermPHP\Hub\HubNodeManager;
 use BinktermPHP\BbsConfig;
 use BinktermPHP\Net\TorExitListUpdater;
 use BinktermPHP\Net\DisposableEmailListUpdater;
+use BinktermPHP\Net\KnownAttackerListUpdater;
 use BinktermPHP\ScreeningListRefresh;
 
 class Scheduler
@@ -788,7 +789,7 @@ class Scheduler
     /**
      * Public entry point for the screening list refresh, so `binkp_scheduler.php
      * --once` (typically run from cron instead of the long-lived daemon) also
-     * keeps the Tor exit list current.
+     * keeps the screening cache lists current.
      */
     public function runScreeningListRefreshOnce(): void
     {
@@ -796,8 +797,8 @@ class Scheduler
     }
 
     /**
-     * Refresh the registration-screening cache lists (Tor exit list, disposable
-     * email domain list) on a fixed interval each, gated by screening_list_refresh
+     * Refresh the registration-screening cache lists (Tor exit list, known
+     * attacker list, disposable email domain list) on a fixed interval each, gated by screening_list_refresh
      * so the work runs at most once per window regardless of the daemon tick.
      *
      * Each list only runs when registration screening is enabled and the signal
@@ -818,6 +819,12 @@ class Scheduler
                 'label' => 'Tor exit node list',
                 'updater' => TorExitListUpdater::class,
                 'interval_hours' => (int)Config::env('SCREENING_TOR_REFRESH_HOURS', 6),
+            ],
+            [
+                'signal' => 'known_attacker',
+                'label' => 'known attacker list',
+                'updater' => KnownAttackerListUpdater::class,
+                'interval_hours' => (int)Config::env('SCREENING_ATTACKER_REFRESH_HOURS', 6),
             ],
             [
                 'signal' => 'disposable_email',

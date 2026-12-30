@@ -5973,6 +5973,8 @@ return [
     'ui.admin.bbs_settings.screening.signal_tor' => 'Выходной узел Tor',
     'ui.admin.bbs_settings.screening.signal_email_mx' => 'MX почтового домена',
     'ui.admin.bbs_settings.screening.signal_disposable' => 'Домен одноразовой почты',
+    'ui.admin.bbs_settings.screening.signal_known_attacker' => 'Известный адрес атакующего',
+    'ui.admin.bbs_settings.screening.known_attacker_help' => 'Адреса IPv4, атаковавшие ханипоты за последние 48 часов. Список предоставлен',
     'ui.admin.bbs_settings.screening.save' => 'Сохранить настройки проверки',
     'ui.admin.bbs_settings.screening.saved_success' => 'Настройки проверки регистраций сохранены.',
     'ui.admin.bbs_settings.screening.save_failed' => 'Не удалось сохранить настройки проверки.',

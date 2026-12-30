@@ -348,6 +348,10 @@ if (!function_exists('normalizeRegistrationScreeningConfig')) {
                     'enabled' => !empty($signalsIn['tor_exit']['enabled']),
                     'weight' => $weight($signalsIn['tor_exit']['weight'] ?? 15, 'Tor exit'),
                 ],
+                'known_attacker' => [
+                    'enabled' => !empty($signalsIn['known_attacker']['enabled']),
+                    'weight' => $weight($signalsIn['known_attacker']['weight'] ?? 30, 'Known attacker'),
+                ],
                 'email_mx' => [
                     'enabled' => !empty($signalsIn['email_mx']['enabled']),
                     'weight' => $weight($signalsIn['email_mx']['weight'] ?? 10, 'Email MX'),

@@ -5848,6 +5848,8 @@ Vous pouvez envoyer des rappels individuels en utilisant les boutons « Rappeler
     'ui.admin.bbs_settings.screening.signal_tor' => 'Nœud de sortie Tor',
     'ui.admin.bbs_settings.screening.signal_email_mx' => 'MX du domaine de messagerie',
     'ui.admin.bbs_settings.screening.signal_disposable' => 'Domaine d\'e-mail jetable',
+    'ui.admin.bbs_settings.screening.signal_known_attacker' => 'Adresse d\'attaquant connu',
+    'ui.admin.bbs_settings.screening.known_attacker_help' => 'Adresses IPv4 ayant attaqué des pots de miel au cours des 48 dernières heures. Liste fournie par',
     'ui.admin.bbs_settings.screening.save' => 'Enregistrer les paramètres de filtrage',
     'ui.admin.bbs_settings.screening.saved_success' => 'Paramètres de filtrage des inscriptions enregistrés.',
     'ui.admin.bbs_settings.screening.save_failed' => 'Échec de l\'enregistrement des paramètres de filtrage.',

@@ -5942,6 +5942,8 @@ return [
     'ui.admin.bbs_settings.screening.signal_tor' => 'Tor exit node',
     'ui.admin.bbs_settings.screening.signal_email_mx' => 'Email domain MX',
     'ui.admin.bbs_settings.screening.signal_disposable' => 'Disposable email domain',
+    'ui.admin.bbs_settings.screening.signal_known_attacker' => 'Known attacker address',
+    'ui.admin.bbs_settings.screening.known_attacker_help' => 'IPv4 addresses that attacked honeypots in the last 48 hours. List by',
     'ui.admin.bbs_settings.screening.save' => 'Save Screening Settings',
     'ui.admin.bbs_settings.screening.saved_success' => 'Registration screening settings saved.',
     'ui.admin.bbs_settings.screening.save_failed' => 'Failed to save screening settings.',

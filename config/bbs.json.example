@@ -45,6 +45,7 @@
                 ]
             },
             "tor_exit": {"enabled": true, "weight": 15},
+            "known_attacker": {"enabled": true, "weight": 30},
             "email_mx": {"enabled": true, "weight": 10},
             "velocity": {"enabled": true, "weight": 20, "window_hours": 24, "subnet_prefix": 24, "count_threshold": 3},
             "disposable_email": {"enabled": false, "weight": 15}

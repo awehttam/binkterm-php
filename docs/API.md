@@ -7025,7 +7025,7 @@ List of pending user registrations
 | `users[].registration_source` | string | Registration source (web, terminal, etc.) |
 | `users[].risk_score` | integer | Registration screening risk score (0 when screening is disabled) |
 | `users[].risk_flags` | array of objects\|null | Triggered risk signals (JSON); `null` when screening never ran |
-| `users[].risk_flags[].type` | string | Signal type (`rbl`, `tor_exit`, `invalid_email_mx`, `velocity`, `disposable_email`) |
+| `users[].risk_flags[].type` | string | Signal type (`rbl`, `tor_exit`, `invalid_email_mx`, `velocity`, `disposable_email`, `known_attacker`) |
 | `users[].risk_flags[].detail` | string | Human-readable explanation of the signal |
 | `users[].risk_flags[].weight` | integer | Points this signal contributed to `risk_score` |
 | `users[].screening_forced_review` | boolean | True if screening downgraded an auto-approve signup to manual review |
@@ -7126,7 +7126,7 @@ Pending user registration details
 | `user.registration_source` | string | Registration source (web, terminal, etc.) |
 | `user.risk_score` | integer | Registration screening risk score (0 when screening is disabled) |
 | `user.risk_flags` | array of objects\|null | Triggered risk signals (JSON); `null` when screening never ran |
-| `user.risk_flags[].type` | string | Signal type (`rbl`, `tor_exit`, `invalid_email_mx`, `velocity`, `disposable_email`) |
+| `user.risk_flags[].type` | string | Signal type (`rbl`, `tor_exit`, `invalid_email_mx`, `velocity`, `disposable_email`, `known_attacker`) |
 | `user.risk_flags[].detail` | string | Human-readable explanation of the signal |
 | `user.risk_flags[].weight` | integer | Points this signal contributed to `risk_score` |
 | `user.screening_forced_review` | boolean | True if screening downgraded an auto-approve signup to manual review |

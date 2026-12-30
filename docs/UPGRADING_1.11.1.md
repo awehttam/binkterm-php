@@ -10,6 +10,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [Dependency Updates](#dependency-updates)
 - [BBS Directory Website Links](#bbs-directory-website-links)
 - [Message Search](#message-search)
+- [Registration Screening](#registration-screening)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -39,6 +40,10 @@ Make sure you have a current backup of your database and files before upgrading.
 ### Message Search
 
 - Echomail and netmail searches now find messages that contain all of the words entered, in any order. Put text in double quotes to search for an exact phrase.
+
+### Registration Screening
+
+- A new, optional signal checks signup addresses against a downloaded list of addresses that recently attacked honeypots. It is on by default for new screening setups. If you have already saved screening settings, it stays off until you save them again.
 
 ---
 
@@ -81,6 +86,14 @@ A search for several words used to match only messages containing that exact tex
 To search for an exact phrase, enclose it in double quotes, as in `"drone attack"`. The subject and body fields of the advanced search follow the same rules; the sender name and message ID fields still match the text exactly as entered. PacketBBS searches behave the same way as web searches.
 
 The upgrade adds a database index on the echomail sender name to support these searches. New echomail cannot be written while the index is being built, which can take a while on a large message base, so upgrade at a quiet time.
+
+## Registration Screening
+
+Registration screening can now match a signup's IP address against [NetAPI's compromised IP list](https://netapi.com/compromised-ips/) (CC BY 4.0), which holds IPv4 addresses that attacked NetAPI's honeypots in the last 48 hours. Unlike the Spamhaus lookup, it works with any DNS resolver. IPv6 signups never match.
+
+The signal is on by default for new screening setups, and runs only while registration screening itself is turned on. If you have already saved screening settings, it stays off until you save them again: under **Admin → BBS Settings → Registration Screening**, **Known attacker address** is shown ticked, and saving turns it on. Clear the box first to leave it off. Its default weight is 30, the same as the default threshold, so in `enforce` mode a match alone holds the signup for review. Screening never rejects a signup. Some listed addresses are shared by many people, who would have to wait for approval.
+
+The binkp scheduler downloads the list from netapi.com every 6 hours while the signal is enabled.
 
 ## Upgrade Instructions
 

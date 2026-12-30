@@ -427,6 +427,8 @@ PERF_LOG_SLOW_MS=500
 # SCREENING_TOR_REFRESH_HOURS=6
 # TOR_EXIT_LIST_URL=https://check.torproject.org/torbulkexitlist
 # SCREENING_DISPOSABLE_REFRESH_HOURS=24
+# SCREENING_ATTACKER_REFRESH_HOURS=6
+# KNOWN_ATTACKER_LIST_URL=https://netapi.com/api2/netapi-compromised-ips.txt
 # DISPOSABLE_EMAIL_LIST_URL=https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/master/disposable_email_blocklist.conf
 
 # i18n missing-key logging (development/QA)
@@ -692,6 +694,7 @@ Stored under the `registration_screening` key in `config/bbs.json`:
 | `dns_timeout_ms` | `750` | Per-query timeout for the parallel DNS resolver used by the RBL and email-MX signals. The whole DNS step is bounded by the single slowest query, not the sum. |
 | `signals.rbl` | on, weight `25` | DNSBL/RBL lookups. `zones` is a list of `{zone, weight, accept_codes}`. `accept_codes` is `["*"]` (any `127.0.0.x` result counts) or an explicit list of result codes. Ships with `zen.spamhaus.org` (SBL + XBL codes only — **PBL codes `127.0.0.10/.11` are deliberately excluded** so residential/dynamic IPs are not flagged) and `bl.spamcop.net` (`["*"]`). |
 | `signals.tor_exit` | on, weight `15` | Matches the IP against the cached Tor exit node list (refreshed every 6 hours by `binkp_scheduler.php`). |
+| `signals.known_attacker` | on, weight `30` | Matches the IP against [NetAPI's compromised IP list](https://netapi.com/compromised-ips/) (CC BY 4.0): IPv4 addresses that attacked its honeypots in the last 48 hours. At the default weight and threshold, a match alone holds the signup in `enforce` mode. When enabled, `binkp_scheduler.php` refreshes the list every 6 hours (or run `scripts/update_known_attacker_list.php` by hand). |
 | `signals.email_mx` | on, weight `10` | Fails when the email domain publishes no MX, A, or AAAA record. Skipped when no email was supplied. |
 | `signals.velocity` | on, weight `20` | Counts prior registration attempts from the same subnet. `window_hours` (24), `subnet_prefix` (24), `count_threshold` (3). No external dependency. |
 | `signals.disposable_email` | off, weight `15` | Matches the email domain (and its parent domains) against the cached `disposable_email_domains` list. Ships off; when enabled, `binkp_scheduler.php` downloads and refreshes the list every 24 hours (or run `scripts/update_disposable_email_list.php` by hand). |
@@ -702,6 +705,8 @@ list) regardless of mode.
 
 Related `.env` variables: `SCREENING_TOR_REFRESH_HOURS` (default `6`),
 `TOR_EXIT_LIST_URL` (default `https://check.torproject.org/torbulkexitlist`),
+`SCREENING_ATTACKER_REFRESH_HOURS` (default `6`), `KNOWN_ATTACKER_LIST_URL`
+(default `https://netapi.com/api2/netapi-compromised-ips.txt`),
 `SCREENING_DISPOSABLE_REFRESH_HOURS` (default `24`), `DISPOSABLE_EMAIL_LIST_URL`
 (default: the `disposable-email-domains` GitHub blocklist).
 

@@ -5941,6 +5941,8 @@ return [
     'ui.admin.bbs_settings.screening.signal_tor' => 'Nodo de salida Tor',
     'ui.admin.bbs_settings.screening.signal_email_mx' => 'MX del dominio de correo',
     'ui.admin.bbs_settings.screening.signal_disposable' => 'Dominio de correo desechable',
+    'ui.admin.bbs_settings.screening.signal_known_attacker' => 'Dirección de atacante conocido',
+    'ui.admin.bbs_settings.screening.known_attacker_help' => 'Direcciones IPv4 que atacaron honeypots en las últimas 48 horas. Lista de',
     'ui.admin.bbs_settings.screening.save' => 'Guardar configuración de detección',
     'ui.admin.bbs_settings.screening.saved_success' => 'Configuración de detección de registros guardada.',
     'ui.admin.bbs_settings.screening.save_failed' => 'No se pudo guardar la configuración de detección.',
