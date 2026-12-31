@@ -412,6 +412,15 @@ class BbsSession
                     $attemptedUsername = '';
                     $loginResult = $this->attemptLogin($conn, $state, $attemptedUsername, $qwkTransferMode);
 
+                    // Idle timeout or disconnect: nothing was submitted, so it
+                    // is not a failed login and there is nobody to prompt again.
+                    if ($loginResult === null && !empty($state['input_closed'])) {
+                        $this->log("Connection from {$peerName} closed at the login prompt");
+                        if (is_resource($conn)) { fclose($conn); }
+                        if ($forked) { exit(0); }
+                        return;
+                    }
+
                     if ($loginResult !== null) {
                         $loginResult['qwk_transfer_mode'] = $qwkTransferMode;
                         $loginResult['force_terminal_setup'] = $forceTerminalSetup;
@@ -1873,13 +1882,22 @@ class BbsSession
 
     /**
      * Read a line, looping through idle-timeout warnings.
+     *
+     * Returns null on Ctrl-C, and also when no more input can arrive, in which
+     * case $state['input_closed'] is set.
      */
     public function readLineWithIdleCheck($conn, array &$state): ?string
     {
         while (true) {
             [$line, $timedOut, $shouldDisconnect] = $this->readTelnetLineWithTimeout($conn, $state);
-            if ($shouldDisconnect) { return null; }
+            if ($shouldDisconnect) {
+                $state['input_closed'] = true;
+                return null;
+            }
             if ($timedOut) { continue; }
+            if ($line === null && (!is_resource($conn) || feof($conn))) {
+                $state['input_closed'] = true;
+            }
             return $line;
         }
     }
