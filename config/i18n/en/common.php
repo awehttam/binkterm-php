@@ -6122,7 +6122,7 @@ return [
     'ui.settings.terminal_signin.code_placeholder' => '6-digit code',
     'ui.settings.terminal_signin.confirm' => 'Confirm',
     'ui.settings.terminal_signin.totp_heading' => 'Authenticator app',
-    'ui.settings.terminal_signin.totp_new' => 'Set up a new authenticator entry',
+    'ui.settings.terminal_signin.totp_new' => 'Replace with a new authenticator entry',
     'ui.settings.terminal_signin.qr_alt' => 'Authenticator QR code',
     'ui.settings.terminal_signin.block_label' => 'Block password sign-in over plain Telnet',
     'ui.settings.terminal_signin.block_help' => 'Web, SSH and TLS Telnet still accept your password. QWK transfer on plain Telnet is blocked too.',

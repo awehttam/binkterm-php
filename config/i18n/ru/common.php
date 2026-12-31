@@ -6153,7 +6153,7 @@ return [
     'ui.settings.terminal_signin.code_placeholder' => '6-значный код',
     'ui.settings.terminal_signin.confirm' => 'Подтвердить',
     'ui.settings.terminal_signin.totp_heading' => 'Приложение-аутентификатор',
-    'ui.settings.terminal_signin.totp_new' => 'Настроить новую запись аутентификатора',
+    'ui.settings.terminal_signin.totp_new' => 'Заменить новой записью аутентификатора',
     'ui.settings.terminal_signin.qr_alt' => 'QR-код аутентификатора',
     'ui.settings.terminal_signin.block_label' => 'Запретить вход по паролю через незашифрованный Telnet',
     'ui.settings.terminal_signin.block_help' => 'Веб, SSH и Telnet с TLS по-прежнему принимают пароль. Передача QWK через незашифрованный Telnet тоже запрещается.',

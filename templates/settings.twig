@@ -478,8 +478,7 @@
 
                         <h6 class="mt-4">{{ t('ui.settings.terminal_signin.totp_heading', {}, locale, ['common']) }}</h6>
                         <p class="mb-2" id="tsiTotpStatus"></p>
-                        <button type="button" class="btn btn-outline-primary btn-sm" id="tsiTotpSetup" onclick="setupTerminalTotp()">{{ t('ui.settings.terminal_signin.totp_new', {}, locale, ['common']) }}</button>
-                        <button type="button" class="btn btn-outline-danger btn-sm" id="tsiTotpDisable" onclick="terminalSignInAction('totp-disable')">{{ t('ui.settings.terminal_signin.turn_off', {}, locale, ['common']) }}</button>
+                        <p class="mb-2" id="tsiTotpExisting" style="display:none;">{{ t('ui.settings.terminal_signin.use_existing', {}, locale, ['common']) }}</p>
                         <div id="tsiTotpNew" class="mt-2" style="display:none;">
                             <img id="tsiQrCode" src="" alt="{{ t('ui.settings.terminal_signin.qr_alt', {}, locale, ['common']) }}" width="220" height="220" class="d-block mb-2">
                             <input type="text" class="form-control font-monospace" id="tsiSecret" readonly style="max-width: 420px;">
@@ -487,6 +486,10 @@
                         <div class="input-group mt-2" id="tsiTotpConfirm" style="display:none; max-width: 320px;">
                             <input type="text" class="form-control" id="tsiTotpCode" maxlength="6" inputmode="numeric" placeholder="{{ t('ui.settings.terminal_signin.code_placeholder', {}, locale, ['common']) }}">
                             <button type="button" class="btn btn-primary" onclick="terminalSignInAction('totp-enable', {code: $('#tsiTotpCode').val().trim()})">{{ t('ui.settings.terminal_signin.turn_on', {}, locale, ['common']) }}</button>
+                        </div>
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="tsiTotpSetup" onclick="setupTerminalTotp()">{{ t('ui.settings.packetbbs_totp.enable_btn', {}, locale, ['common']) }}</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" id="tsiTotpDisable" onclick="terminalSignInAction('totp-disable')">{{ t('ui.settings.terminal_signin.turn_off', {}, locale, ['common']) }}</button>
                         </div>
 
                         <div class="form-check mt-4">
@@ -543,7 +546,7 @@
                                 </div>
                                 <div id="totpExistingError" class="alert alert-danger mt-2" style="display:none;"></div>
                             </div>
-                            <button type="button" class="btn btn-outline-primary" onclick="setupPacketBbsTotp()">
+                            <button type="button" class="btn btn-outline-primary" id="totpSetupBtn" onclick="setupPacketBbsTotp()">
                                 <i class="fas fa-key me-1"></i><span id="totpSetupLabel">{{ t('ui.settings.packetbbs_totp.enable_btn', {}, locale, ['common']) }}</span>
                             </button>
                         </div>
@@ -2037,8 +2040,23 @@ function renderTerminalSignIn(s) {
         : uiT('ui.settings.terminal_signin.off', 'Off'));
     $('#tsiTotpDisable').toggle(!!s.totp_enabled);
     $('#tsiTotpConfirm').toggle(!s.totp_enabled && !!s.totp_enrolled);
+    $('#tsiTotpExisting').toggle(!s.totp_enabled && !!s.totp_enrolled);
+    setAuthenticatorSetupButton($('#tsiTotpSetup'), !!s.totp_enrolled);
     $('#tsiBlock').prop('checked', !!s.block_set)
         .prop('disabled', !s.block_set && !s.email_active && !s.totp_active);
+}
+
+// With an entry already in the app, setting up again replaces it, so the button
+// says so and steps back behind the code box.
+function setAuthenticatorSetupButton($button, enrolled) {
+    $button.data('enrolled', enrolled)
+        .toggleClass('btn-outline-primary', !enrolled)
+        .toggleClass('btn-outline-secondary', enrolled);
+    const label = enrolled
+        ? uiT('ui.settings.terminal_signin.totp_new', 'Replace with a new authenticator entry')
+        : uiT('ui.settings.packetbbs_totp.enable_btn', 'Set up authenticator');
+    const $label = $button.find('span');
+    ($label.length ? $label : $button).text(label);
 }
 
 function loadTerminalSignIn() {
@@ -2080,12 +2098,13 @@ function confirmTerminalEmail() {
 }
 
 function setupTerminalTotp() {
-    if (!confirm(uiT('ui.settings.terminal_signin.shared_secret_warning', 'One authenticator entry is shared by terminal sign-in and PacketBBS. Setting up a new one replaces it for both.'))) return;
+    if ($('#tsiTotpSetup').data('enrolled') && !confirm(uiT('ui.settings.terminal_signin.shared_secret_warning', 'One authenticator entry is shared by terminal sign-in and PacketBBS. Setting up a new one replaces it for both.'))) return;
     $('#tsiMessage').hide();
     postJson('/api/user/terminal-signin/totp-setup', { current_password: $('#tsiPassword').val() })
         .done(function(data) {
             $('#tsiQrCode').attr('src', data.qr_code || '');
             $('#tsiSecret').val(data.secret);
+            $('#tsiTotpExisting').hide();
             $('#tsiTotpNew, #tsiTotpConfirm').show();
         })
         .fail(showTerminalSignInError);
@@ -2114,9 +2133,7 @@ function loadPacketBbsTotpStatus() {
         .done(function(data) {
             $('#totpLoading').hide();
             $('#totpExisting').toggle(!!data.enrolled);
-            $('#totpSetupLabel').text(data.enrolled
-                ? uiT('ui.settings.terminal_signin.totp_new', 'Set up a new authenticator entry')
-                : uiT('ui.settings.packetbbs_totp.enable_btn', 'Set up authenticator'));
+            setAuthenticatorSetupButton($('#totpSetupBtn'), !!data.enrolled);
             $('#totpExistingCode').val('');
             $('#totpExistingError').hide();
             if (data.enabled) {

@@ -6028,7 +6028,7 @@ Vous pouvez envoyer des rappels individuels en utilisant les boutons « Rappeler
     'ui.settings.terminal_signin.code_placeholder' => 'Code à 6 chiffres',
     'ui.settings.terminal_signin.confirm' => 'Confirmer',
     'ui.settings.terminal_signin.totp_heading' => 'Application d\'authentification',
-    'ui.settings.terminal_signin.totp_new' => 'Configurer une nouvelle entrée d\'authentification',
+    'ui.settings.terminal_signin.totp_new' => 'Remplacer par une nouvelle entrée d\'authentification',
     'ui.settings.terminal_signin.qr_alt' => 'Code QR d\'authentification',
     'ui.settings.terminal_signin.block_label' => 'Bloquer la connexion par mot de passe en Telnet non chiffré',
     'ui.settings.terminal_signin.block_help' => 'Le web, SSH et Telnet TLS acceptent toujours votre mot de passe. Le transfert QWK en Telnet non chiffré est aussi bloqué.',

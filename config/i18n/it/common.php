@@ -6118,7 +6118,7 @@ return [
     'ui.settings.terminal_signin.code_placeholder' => 'Codice a 6 cifre',
     'ui.settings.terminal_signin.confirm' => 'Conferma',
     'ui.settings.terminal_signin.totp_heading' => 'App di autenticazione',
-    'ui.settings.terminal_signin.totp_new' => 'Configura una nuova voce di autenticazione',
+    'ui.settings.terminal_signin.totp_new' => 'Sostituisci con una nuova voce di autenticazione',
     'ui.settings.terminal_signin.qr_alt' => 'Codice QR di autenticazione',
     'ui.settings.terminal_signin.block_label' => 'Blocca l\'accesso con password tramite Telnet non cifrato',
     'ui.settings.terminal_signin.block_help' => 'Web, SSH e Telnet TLS accettano ancora la password. Anche il trasferimento QWK tramite Telnet non cifrato è bloccato.',
