@@ -2,6 +2,7 @@
 
 namespace BinktermPHP\TelnetServer;
 
+use BinktermPHP\Security\TerminalSignIn;
 use BinktermPHP\Binkp\Config\BinkpConfig;
 use BinktermPHP\Binkp\Logger;
 use BinktermPHP\BbsConfig;
@@ -409,7 +410,7 @@ class BbsSession
                 $maxAttempts = 3;
                 for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
                     $attemptedUsername = '';
-                    $loginResult = $this->attemptLogin($conn, $state, $attemptedUsername);
+                    $loginResult = $this->attemptLogin($conn, $state, $attemptedUsername, $qwkTransferMode);
 
                     if ($loginResult !== null) {
                         $loginResult['qwk_transfer_mode'] = $qwkTransferMode;
@@ -3076,20 +3077,37 @@ class BbsSession
         $this->readRawChar($conn, $state);
     }
 
+    /** True for connections that carry what the user types in clear text. */
+    public function isPlaintextConnection(): bool
+    {
+        return !$this->isSsh && !$this->isTls;
+    }
+
     /**
-     * Prompt for username + password and call the login API.
+     * Prompt for username + password and call the login API. Unless this is a
+     * QWK transfer, pressing Enter at the password prompt offers code sign-in.
+     * QWK automation parses these prompts, so they stay unchanged there.
      *
      * @return array|null ['session'=>..., 'username'=>..., 'csrf_token'=>...] or null on failure
      */
-    private function attemptLogin($conn, array &$state, string &$attemptedUsername = ''): ?array
+    private function attemptLogin($conn, array &$state, string &$attemptedUsername = '', bool $qwkTransfer = false): ?array
     {
         $username = $this->prompt($conn, $state, $this->t('ui.terminalserver.server.login.username_prompt', 'Username: ', [], $state['locale']), true);
         if ($username === null) { return null; }
         $attemptedUsername = $username;
 
-        $password = $this->prompt($conn, $state, $this->t('ui.terminalserver.server.login.password_prompt', 'Password: ', [], $state['locale']), false);
+        // The sysop may have changed the setting since the daemon started.
+        \BinktermPHP\BbsConfig::reload();
+        $offerCode = !$qwkTransfer && TerminalSignIn::isFeatureEnabled();
+        $password = $this->prompt($conn, $state, $offerCode
+            ? $this->t('ui.terminalserver.server.login.password_or_code_prompt', 'Password (or press Enter to use a code): ', [], $state['locale'])
+            : $this->t('ui.terminalserver.server.login.password_prompt', 'Password: ', [], $state['locale']), false);
         if ($password === null) { return null; }
         $this->writeLine($conn, '');
+
+        if ($offerCode && $password === '') {
+            return $this->attemptCodeLogin($conn, $state, $username);
+        }
 
         $transport = $this->isSsh ? 'ssh' : 'telnet';
         try {
@@ -3097,6 +3115,7 @@ class BbsSession
                 'username' => $username,
                 'password' => $password,
                 'service'  => $transport,
+                'plaintext' => $this->isPlaintextConnection(),
             ], null);
         } catch (\Throwable $e) {
             $this->writeLine($conn, $this->colorize('Login failed: ' . $e->getMessage(), self::ANSI_RED));
@@ -3104,6 +3123,11 @@ class BbsSession
         }
 
         if ($result['status'] !== 200 || empty($result['cookie'])) {
+            // Shown after every failure, so it does not reveal who blocked
+            // password sign-in.
+            if ($offerCode && $this->isPlaintextConnection()) {
+                $this->writeLine($conn, $this->t('ui.terminalserver.server.login.code_hint', 'Tip: press Enter at the password prompt to sign in with a code.', [], $state['locale']));
+            }
             return null;
         }
 
@@ -3112,6 +3136,97 @@ class BbsSession
             'username'   => $username,
             'csrf_token' => $result['data']['csrf_token'] ?? null,
         ];
+    }
+
+    /**
+     * Sign in with an emailed or authenticator code instead of a password. Both
+     * choices are offered for every username so the menu reveals nothing about
+     * the account.
+     *
+     * @return array|null Same shape as attemptLogin()
+     */
+    private function attemptCodeLogin($conn, array &$state, string $username): ?array
+    {
+        $locale = $state['locale'];
+        $transport = $this->isSsh ? 'ssh' : 'telnet';
+        $ip = (string)$this->peerIp;
+
+        try {
+            $signIn = new TerminalSignIn();
+            $mail = $signIn->isMailAvailable();
+
+            if ($mail) {
+                $this->writeLine($conn, $this->t('ui.terminalserver.server.code_login.email_option', '  (E) Email me a code', [], $locale));
+            }
+            $this->writeLine($conn, $this->t('ui.terminalserver.server.code_login.totp_option', '  (A) Authenticator app code', [], $locale));
+            $choice = $this->prompt($conn, $state, $this->t('ui.terminalserver.server.code_login.choice_prompt', 'Choice (Enter to cancel): ', [], $locale), true);
+            if ($choice === null) { return null; }
+            $choice = strtolower(trim($choice));
+
+            if ($choice === 'a') {
+                $code = $this->prompt($conn, $state, $this->t('ui.terminalserver.server.code_login.totp_prompt', 'Authenticator code: ', [], $locale), true);
+                if ($code === null || trim($code) === '') { return null; }
+                $result = $signIn->loginWithTotp($username, trim($code), $ip, $transport);
+                if ($result === null) {
+                    $this->writeCodeRejected($conn, $locale);
+                }
+                return $result;
+            }
+
+            if ($choice !== 'e' || !$mail) {
+                return null;
+            }
+
+            $request = $signIn->createEmailLogin($username, $ip, $locale);
+            $this->writeLine($conn, $this->t('ui.terminalserver.server.code_login.email_sent', 'If that account uses emailed codes, one is on its way.', [], $locale));
+
+            // Waiting for mail takes longer than typing a password.
+            $idle = [$state['idle_warning_timeout'], $state['idle_disconnect_timeout']];
+            $state['idle_warning_timeout'] = $state['idle_disconnect_timeout'] = max($idle[1], 300);
+
+            // Send after the message above, and never answer a guess sooner than
+            // this, so response time does not show whether mail was sent.
+            $earliestReply = time() + 8;
+            $request['send']();
+
+            $result = null;
+            for ($try = 1; $try <= 3 && $result === null; $try++) {
+                $code = $this->prompt($conn, $state, $this->t('ui.terminalserver.server.code_login.email_prompt', 'Emailed code (Enter to cancel): ', [], $locale), true);
+                if ($code === null || trim($code) === '') { break; }
+                if (time() < $earliestReply) {
+                    sleep($earliestReply - time());
+                }
+                $result = TerminalSignIn::isFeatureEnabled()
+                    ? (new TerminalSignIn())->loginWithEmailCode($username, $request['challenge'], trim($code), $ip, $transport)
+                    : null;
+                if ($result === null) {
+                    $this->writeCodeRejected($conn, $locale);
+                    // The last failure is counted by the caller.
+                    if ($try < 3) {
+                        $this->recordFailedLogin($ip);
+                    }
+                }
+            }
+            [$state['idle_warning_timeout'], $state['idle_disconnect_timeout']] = $idle;
+
+            return $result;
+        } catch (\Throwable $e) {
+            \BinktermPHP\Database::heal($e);
+            $this->log('Code sign-in failed: ' . $e->getMessage());
+            $this->writeLine($conn, $this->colorize(
+                $this->t('ui.terminalserver.server.code_login.unavailable', 'Code sign-in is unavailable right now.', [], $locale),
+                self::ANSI_RED
+            ));
+            return null;
+        }
+    }
+
+    private function writeCodeRejected($conn, string $locale): void
+    {
+        $this->writeLine($conn, $this->colorize(
+            $this->t('ui.terminalserver.server.code_login.rejected', 'That code was not accepted.', [], $locale),
+            self::ANSI_RED
+        ));
     }
 
     // ===== READ WITH IDLE TIMEOUT =====

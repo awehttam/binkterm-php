@@ -13,13 +13,13 @@
  *
  */
 
-namespace BinktermPHP\PacketBbs;
+namespace BinktermPHP\Security;
 
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
 /**
- * RFC 6238 TOTP implementation for PacketBBS authenticator login.
+ * RFC 6238 TOTP implementation for the account authenticator (PacketBBS and terminal sign-in).
  *
  * Secrets are Base32-encoded (RFC 4648). Codes are 6-digit HMAC-SHA1 over a
  * 30-second time step. Verification accepts ±1 step to tolerate minor clock
@@ -27,7 +27,7 @@ use chillerlan\QRCode\QROptions;
  *
  * No submitted TOTP code is ever written to logs.
  */
-class PacketBbsTotp
+class Totp
 {
     /** Raw secret length in bytes; produces a 32-character Base32 string. */
     private const SECRET_BYTES = 20;

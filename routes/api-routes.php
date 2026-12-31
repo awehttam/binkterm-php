@@ -46,6 +46,51 @@ function sanitizeFilenameForWindows(string $name, string $fallback = 'message'):
     return $safe;
 }
 
+if (!function_exists('apiJsonBody')) {
+    /** @return array<string, mixed> The decoded JSON request body. */
+    function apiJsonBody(): array
+    {
+        $input = json_decode((string)file_get_contents('php://input'), true);
+        return is_array($input) ? $input : [];
+    }
+
+    /** Emit an error and return false unless current_password matches. */
+    function apiRequireCurrentPassword(array $user, array $input): bool
+    {
+        if (password_verify((string)($input['current_password'] ?? ''), (string)($user['password_hash'] ?? ''))) {
+            return true;
+        }
+        apiError('errors.user.profile.current_password_incorrect', apiLocalizedText('errors.user.profile.current_password_incorrect', 'Current password is incorrect', $user), 400);
+        return false;
+    }
+
+    function apiTerminalSignInLocale(array $user): string
+    {
+        $translator = new \BinktermPHP\I18n\Translator();
+        return (new \BinktermPHP\I18n\LocaleResolver($translator))->resolveLocale(null, $user);
+    }
+
+    /** Create a pending authenticator secret and print it with its QR code. */
+    function apiStartAuthenticatorSetup(array $user, string $label): void
+    {
+        $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
+        try {
+            $secret = (new \BinktermPHP\Security\AccountAuthenticator())->beginSetup($userId);
+            try {
+                $systemName = trim((string)\BinktermPHP\Binkp\Config\BinkpConfig::getInstance()->getSystemName());
+            } catch (\Exception $e) {
+                $systemName = '';
+            }
+            $issuer = $systemName !== '' ? $systemName : $label;
+            $uri    = \BinktermPHP\Security\Totp::getOtpauthUri($secret, (string)($user['username'] ?? ('user' . $userId)), $issuer);
+            $qrCode = \BinktermPHP\Security\Totp::getQrCodeDataUri($uri);
+            echo json_encode(['success' => true, 'secret' => $secret, 'uri' => $uri, 'qr_code' => $qrCode]);
+        } catch (\Exception $e) {
+            apiError('errors.packetbbs_totp.setup_failed', apiLocalizedText('errors.packetbbs_totp.setup_failed', 'Failed to set up authenticator. Please try again.', $user), 500);
+        }
+    }
+}
+
 if (!function_exists('apiError')) {
     function apiError(string $errorCode, string $message, ?int $status = null, array $extra = []): void
     {
@@ -154,8 +199,18 @@ SimpleRouter::group(['prefix' => '/api'], function() {
             return;
         }
 
+        // The terminal daemon flags unencrypted connections. A user who blocked
+        // password sign-in there gets the same failure as a wrong password.
         $auth = new Auth();
-        $sessionId = $auth->login($username, $password, $service);
+        $sessionId = false;
+        $authUser = $auth->authenticateCredentials($username, $password);
+        if ($authUser) {
+            $blocked = !empty($input['plaintext'])
+                && (new \BinktermPHP\Security\TerminalSignIn())->isPlaintextPasswordBlocked((int)$authUser['id']);
+            if (!$blocked) {
+                $sessionId = $auth->createAuthenticatedSession((int)$authUser['id'], $service)['session_id'];
+            }
+        }
 
         if ($sessionId) {
             // Successful auth: retire this identifier's failure counter. The
@@ -8362,9 +8417,23 @@ SimpleRouter::group(['prefix' => '/api'], function() {
             $currentPassword = $input['current_password'] ?? '';
             $newPassword = $input['new_password'] ?? '';
 
+            $stmt = $db->prepare('SELECT email FROM users WHERE id = ?');
+            $stmt->execute([$user['user_id']]);
+            $oldEmail = trim((string)$stmt->fetchColumn());
+            $emailChanged = strcasecmp($oldEmail, $email) !== 0;
+            if ($emailChanged && !password_verify((string)$currentPassword, $user['password_hash'])) {
+                throw new \Exception('Current password is required to change email');
+            }
+
             // Update profile information (users cannot change their name)
             $stmt = $db->prepare("UPDATE users SET email = ?, location = ?, about_me = ? WHERE id = ?");
             $stmt->execute([$email, $location ?: null, $aboutMe ?: null, $user['user_id']]);
+
+            if ($emailChanged) {
+                (new \BinktermPHP\Security\TerminalSignIn())->handleEmailChanged(
+                    (int)$user['user_id'], $oldEmail, $email, apiTerminalSignInLocale($user)
+                );
+            }
 
             // Handle password change if provided
             if (!empty($currentPassword) && !empty($newPassword)) {
@@ -8390,7 +8459,9 @@ SimpleRouter::group(['prefix' => '/api'], function() {
         } catch (\Exception $e) {
             http_response_code(400);
             $message = $e->getMessage();
-            if ($message === 'Current password is incorrect') {
+            if ($message === 'Current password is required to change email') {
+                apiError('errors.user.profile.password_required_for_email', apiLocalizedText('errors.user.profile.password_required_for_email', 'Enter your current password to change your email address', $user));
+            } elseif ($message === 'Current password is incorrect') {
                 apiError('errors.user.profile.current_password_incorrect', apiLocalizedText('errors.user.profile.current_password_incorrect', 'Current password is incorrect', $user));
             } elseif ($message === 'New password must be at least 6 characters long') {
                 apiError('errors.user.profile.new_password_too_short', apiLocalizedText('errors.user.profile.new_password_too_short', 'New password must be at least 6 characters long', $user));
@@ -10536,145 +10607,181 @@ SimpleRouter::group(['prefix' => '/api'], function() {
     /**
      * GET /api/user/packetbbs-totp/status
      *
-     * Returns the current PacketBBS TOTP enrollment state for the authenticated user.
-     *
-     * Response: { "success": true, "enabled": bool }
+     * Response: { "success": true, "enabled": bool, "enrolled": bool }
+     * "enrolled" means an authenticator secret exists, possibly for another use.
      */
     SimpleRouter::get('/user/packetbbs-totp/status', function() {
         $user   = RouteHelper::requireAuth();
         $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
         header('Content-Type: application/json');
 
-        $meta    = new \BinktermPHP\UserMeta();
-        $enabled = $meta->getValue($userId, 'packet_bbs_totp_enabled') === '1';
-        echo json_encode(['success' => true, 'enabled' => $enabled]);
+        $authenticator = new \BinktermPHP\Security\AccountAuthenticator();
+        echo json_encode([
+            'success'  => true,
+            'enabled'  => $authenticator->isEnabled($userId, \BinktermPHP\Security\AccountAuthenticator::USE_PACKETBBS),
+            'enrolled' => $authenticator->getSecret($userId) !== null,
+        ]);
     });
 
     /**
      * POST /api/user/packetbbs-totp/setup
      *
-     * Generate a new pending TOTP secret for enrollment. The secret is stored
-     * as packet_bbs_totp_pending_secret in users_meta and is not activated until
-     * the user successfully verifies a code via /verify-enrollment.
+     * Generate a new pending authenticator secret. It replaces the shared secret
+     * only once a code from it is confirmed.
      *
-     * Response: { "success": true, "secret": "BASE32...", "uri": "otpauth://...", "qr_code": "data:image/svg+xml;base64,..." }
+     * Request body: { "current_password": "..." }
      */
     SimpleRouter::post('/user/packetbbs-totp/setup', function() {
-        $user   = RouteHelper::requireAuth();
-        $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
+        $user = RouteHelper::requireAuth();
         header('Content-Type: application/json');
 
-        try {
-            $secret   = \BinktermPHP\PacketBbs\PacketBbsTotp::generateSecret();
-            $username = (string)($user['username'] ?? ('user' . $userId));
-            $meta     = new \BinktermPHP\UserMeta();
-            $meta->setValue($userId, 'packet_bbs_totp_pending_secret', $secret);
-            try {
-                $systemName = trim((string)\BinktermPHP\Binkp\Config\BinkpConfig::getInstance()->getSystemName());
-            } catch (\Exception $e) {
-                $systemName = '';
-            }
-            $issuer = ($systemName !== '' ? $systemName . ' - ' : '') . 'PacketBBS';
-            $uri    = \BinktermPHP\PacketBbs\PacketBbsTotp::getOtpauthUri($secret, $username, $issuer);
-            $qrCode = \BinktermPHP\PacketBbs\PacketBbsTotp::getQrCodeDataUri($uri);
-            echo json_encode(['success' => true, 'secret' => $secret, 'uri' => $uri, 'qr_code' => $qrCode]);
-        } catch (\Exception $e) {
-            apiError(
-                'errors.packetbbs_totp.setup_failed',
-                apiLocalizedText('errors.packetbbs_totp.setup_failed', 'Failed to set up authenticator. Please try again.', $user),
-                500
-            );
+        $input = apiJsonBody();
+        if (!apiRequireCurrentPassword($user, $input)) {
+            return;
         }
+        apiStartAuthenticatorSetup($user, 'PacketBBS');
     });
 
     /**
      * POST /api/user/packetbbs-totp/verify-enrollment
      *
-     * Verify a code against the pending secret. On success the secret is promoted
-     * to the active secret, enrollment state is set to enabled, and the pending
-     * secret is removed.
+     * Turn PacketBBS login on with a code from the pending secret, or from the
+     * existing one (which additionally needs current_password).
      *
-     * Request body: { "code": "123456" }
-     * Response:     { "success": true }
+     * Request body: { "code": "123456", "current_password": "..." }
      */
     SimpleRouter::post('/user/packetbbs-totp/verify-enrollment', function() {
         $user   = RouteHelper::requireAuth();
         $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
         header('Content-Type: application/json');
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? [];
-        $code  = trim((string)($input['code'] ?? ''));
-
-        if (!preg_match('/^\d{6}$/', $code)) {
-            apiError(
-                'errors.packetbbs_totp.invalid_code',
-                apiLocalizedText('errors.packetbbs_totp.invalid_code', 'Invalid code. Check your authenticator app and try again.', $user),
-                400
-            );
+        $input = apiJsonBody();
+        $authenticator = new \BinktermPHP\Security\AccountAuthenticator();
+        if (!$authenticator->hasPendingSetup($userId) && !apiRequireCurrentPassword($user, $input)) {
             return;
         }
 
-        $meta          = new \BinktermPHP\UserMeta();
-        $pendingSecret = $meta->getValue($userId, 'packet_bbs_totp_pending_secret');
-
-        if (!$pendingSecret) {
-            apiError(
-                'errors.packetbbs_totp.no_pending_secret',
-                apiLocalizedText('errors.packetbbs_totp.no_pending_secret', 'No enrollment in progress. Please start setup again.', $user),
-                400
-            );
+        $code = trim((string)($input['code'] ?? ''));
+        if (!$authenticator->confirm($userId, $code, \BinktermPHP\Security\AccountAuthenticator::USE_PACKETBBS)) {
+            apiError('errors.packetbbs_totp.invalid_code', apiLocalizedText('errors.packetbbs_totp.invalid_code', 'Invalid code. Check your authenticator app and try again.', $user), 400);
             return;
         }
-
-        if (!\BinktermPHP\PacketBbs\PacketBbsTotp::verifyCode($pendingSecret, $code)) {
-            apiError(
-                'errors.packetbbs_totp.invalid_code',
-                apiLocalizedText('errors.packetbbs_totp.invalid_code', 'Invalid code. Check your authenticator app and try again.', $user),
-                400
-            );
-            return;
-        }
-
-        try {
-            $meta->setValue($userId, 'packet_bbs_totp_secret', $pendingSecret);
-            $meta->setValue($userId, 'packet_bbs_totp_enabled', '1');
-            $meta->setValue($userId, 'packet_bbs_totp_pending_secret', null);
-            echo json_encode(['success' => true]);
-        } catch (\Exception $e) {
-            apiError(
-                'errors.packetbbs_totp.setup_failed',
-                apiLocalizedText('errors.packetbbs_totp.setup_failed', 'Failed to set up authenticator. Please try again.', $user),
-                500
-            );
-        }
+        echo json_encode(['success' => true]);
     });
 
     /**
      * POST /api/user/packetbbs-totp/disable
      *
-     * Disable and clear the PacketBBS TOTP secret for the authenticated user.
+     * Turn PacketBBS login off. The secret is kept while the terminal uses it.
      *
-     * Response: { "success": true }
+     * Request body: { "current_password": "..." }
      */
     SimpleRouter::post('/user/packetbbs-totp/disable', function() {
         $user   = RouteHelper::requireAuth();
         $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
         header('Content-Type: application/json');
 
-        try {
-            $meta = new \BinktermPHP\UserMeta();
-            $meta->setValue($userId, 'packet_bbs_totp_secret', null);
-            $meta->setValue($userId, 'packet_bbs_totp_enabled', null);
-            $meta->setValue($userId, 'packet_bbs_totp_pending_secret', null);
-            echo json_encode(['success' => true]);
-        } catch (\Exception $e) {
-            apiError(
-                'errors.packetbbs_totp.disable_failed',
-                apiLocalizedText('errors.packetbbs_totp.disable_failed', 'Failed to disable authenticator. Please try again.', $user),
-                500
-            );
+        $input = apiJsonBody();
+        if (!apiRequireCurrentPassword($user, $input)) {
+            return;
         }
+        (new \BinktermPHP\Security\AccountAuthenticator())
+            ->disable($userId, \BinktermPHP\Security\AccountAuthenticator::USE_PACKETBBS);
+        echo json_encode(['success' => true]);
     });
+
+    /**
+     * GET /api/user/terminal-signin/status
+     */
+    SimpleRouter::get('/user/terminal-signin/status', function() {
+        $user   = RouteHelper::requireAuth();
+        $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
+        header('Content-Type: application/json');
+
+        echo json_encode([
+            'success' => true,
+            'status'  => (new \BinktermPHP\Security\TerminalSignIn())->getStatus($userId),
+        ]);
+    });
+
+    /**
+     * POST /api/user/terminal-signin/{action}
+     *
+     * email-start:   { current_password } -> { challenge }
+     * email-confirm: { challenge, code }
+     * email-disable: { current_password }
+     * totp-setup:    { current_password } -> { secret, uri, qr_code }
+     * totp-enable:   { current_password, code }
+     * totp-disable:  { current_password }
+     * block:         { current_password, blocked }
+     */
+    SimpleRouter::post('/user/terminal-signin/{action}', function($action) {
+        $user   = RouteHelper::requireAuth();
+        $userId = (int)($user['user_id'] ?? $user['id'] ?? 0);
+        header('Content-Type: application/json');
+
+        $input  = apiJsonBody();
+        $signIn = new \BinktermPHP\Security\TerminalSignIn();
+        $locale = apiTerminalSignInLocale($user);
+
+        $fail = function (string $key, string $fallback) use ($user): void {
+            apiError($key, apiLocalizedText($key, $fallback, $user), 400);
+        };
+
+        if (!\BinktermPHP\Security\TerminalSignIn::isFeatureEnabled()) {
+            $fail('errors.terminal_signin.unavailable', 'Terminal code sign-in is not available');
+            return;
+        }
+        // Confirming an emailed code is the second step of email-start, which
+        // already checked the password.
+        if ($action !== 'email-confirm' && !apiRequireCurrentPassword($user, $input)) {
+            return;
+        }
+
+        $code = trim((string)($input['code'] ?? ''));
+        switch ($action) {
+            case 'email-start':
+                $challenge = $signIn->startEmailVerification($userId, Auth::resolveClientIp(), $locale);
+                if ($challenge === null) {
+                    $fail('errors.terminal_signin.send_failed', 'Could not send a code. Check your email address, or try again later.');
+                    return;
+                }
+                echo json_encode(['success' => true, 'challenge' => $challenge]);
+                return;
+            case 'email-confirm':
+                if (!$signIn->confirmEmail($userId, (string)($input['challenge'] ?? ''), $code, $locale)) {
+                    $fail('errors.terminal_signin.invalid_code', 'Invalid or expired code');
+                    return;
+                }
+                break;
+            case 'email-disable':
+                $signIn->disableEmail($userId, $locale);
+                break;
+            case 'totp-setup':
+                apiStartAuthenticatorSetup($user, 'Terminal');
+                return;
+            case 'totp-enable':
+                if (!$signIn->enableTotp($userId, $code, $locale)) {
+                    $fail('errors.terminal_signin.invalid_code', 'Invalid or expired code');
+                    return;
+                }
+                break;
+            case 'totp-disable':
+                $signIn->disableTotp($userId, $locale);
+                break;
+            case 'block':
+                if (!$signIn->setBlock($userId, !empty($input['blocked']), $locale)) {
+                    $fail('errors.terminal_signin.no_method', 'Turn on a code sign-in method first');
+                    return;
+                }
+                break;
+            default:
+                apiError('errors.terminal_signin.unavailable', apiLocalizedText('errors.terminal_signin.unavailable', 'Terminal code sign-in is not available', $user), 404);
+                return;
+        }
+
+        echo json_encode(['success' => true, 'status' => $signIn->getStatus($userId)]);
+    })->where(['action' => '[a-z-]+']);
 
     // AI assistant endpoint (echomail + netmail readers)
     SimpleRouter::post('/messages/ai-assist', function() {
@@ -11414,6 +11521,11 @@ SimpleRouter::group(['prefix' => '/api'], function() {
             ");
 
             $updateStmt->execute($updateParams);
+
+            (new \BinktermPHP\Security\TerminalSignIn())->handleEmailChanged(
+                (int)$id, (string)($existingUser['email'] ?? ''), (string)$email,
+                apiTerminalSignInLocale(['user_id' => (int)$id])
+            );
 
             echo json_encode([
                 'success' => true,

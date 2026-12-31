@@ -859,4 +859,9 @@ return [
     'errors.reactions.toggle_failed' => 'Impossibile aggiornare la reazione',
     'errors.reactions.load_failed' => 'Impossibile caricare le reazioni',
     'errors.reactions.admin_failed' => 'Richiesta di reazioni non riuscita',
+    'errors.user.profile.password_required_for_email' => 'Inserisci la password attuale per cambiare indirizzo e-mail',
+    'errors.terminal_signin.unavailable' => 'L\'accesso con codice da terminale non è disponibile',
+    'errors.terminal_signin.send_failed' => 'Impossibile inviare il codice. Controlla l\'indirizzo e-mail o riprova più tardi.',
+    'errors.terminal_signin.invalid_code' => 'Codice non valido o scaduto',
+    'errors.terminal_signin.no_method' => 'Attiva prima un metodo di accesso con codice',
 ];

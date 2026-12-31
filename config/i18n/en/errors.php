@@ -857,4 +857,9 @@ return [
     'errors.reactions.toggle_failed' => 'Failed to update reaction',
     'errors.reactions.load_failed' => 'Failed to load reactions',
     'errors.reactions.admin_failed' => 'Reactions request failed',
+    'errors.user.profile.password_required_for_email' => 'Enter your current password to change your email address',
+    'errors.terminal_signin.unavailable' => 'Terminal code sign-in is not available',
+    'errors.terminal_signin.send_failed' => 'Could not send a code. Check your email address, or try again later.',
+    'errors.terminal_signin.invalid_code' => 'Invalid or expired code',
+    'errors.terminal_signin.no_method' => 'Turn on a code sign-in method first',
 ];
