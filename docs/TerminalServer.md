@@ -157,6 +157,25 @@ Pipe-code rendering for plain bulletins and other ANSI/pipe text shared with the
 - **Connection Logging**: All login/logout events logged
 - **Telnet debug login shortcut**: `telnet/telnet_daemon.php` accepts `--debug-user=NAME` for trusted local debugging. When set, the daemon creates a real authenticated session for that user and skips the normal login prompts. Use this only in development; it is not intended for production access.
 
+### Code Sign-in
+
+Users can sign in with a one-time code instead of a password, which keeps the password off the wire on plain Telnet. It does not encrypt the session, and someone who can intercept and alter Telnet traffic can still relay a code or take over the session.
+
+Each user opts in under **Settings -> Account -> Terminal Sign-in** in the web interface:
+
+- **Emailed code** - requires working SMTP settings. The user confirms their address first. Changing the account email suspends the method until the new address is confirmed.
+- **Authenticator app** - set up in the web interface only. The entry is shared with PacketBBS radio login.
+
+At the login prompt, pressing Enter instead of typing a password offers **(E)** emailed code (shown when SMTP is configured) or **(A)** authenticator code. Both are offered for any username, so the menu does not reveal who has opted in. A code can be used with menu options **L** and **T**, not with QWK transfer (**K**).
+
+A user with a method turned on can block password sign-in over plain Telnet, including QWK transfer. The block is suspended while none of their methods can work, so they are not locked out.
+
+Emailed codes and the block can also be changed from the terminal under **Settings -> Account -> Code Sign-in** over SSH or TLS Telnet. Over plain Telnet that screen only shows the current status.
+
+Emailed codes expire after 10 minutes. Requests are limited to 3 per account and 10 per IP address every 15 minutes, and failed codes count toward the failed-login limit. The per-IP limit needs `TERMINAL_REGISTRATION_SECRET` to be configured.
+
+Code sign-in is enabled by default. Turn it off under **Admin -> BBS Settings -> Features**.
+
 ### Reliability
 
 - **API Retry Logic**: Exponential backoff for failed API requests (up to 3 retries)

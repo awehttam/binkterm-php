@@ -12,6 +12,18 @@ Terminal-side bulletin rendering in `telnet/src/BulletinsHandler.php` follows th
 
 ---
 
+## Code sign-in
+
+Pressing Enter at the password prompt runs `BbsSession::attemptCodeLogin()`, which calls `BinktermPHP\Security\TerminalSignIn` directly. There is deliberately no HTTP endpoint that accepts a code in place of a password. The class verifies the code, applies `LoginThrottle`, creates the session and records the login event.
+
+- Emailed codes are stored hashed in `terminal_signin_codes`, bound to a challenge held only by the requesting connection. The prompt is printed before the mail is sent, and no guess is answered sooner than 8 seconds after it, so timing does not readily show whether an account received mail.
+- Authenticator secrets are managed by `AccountAuthenticator` (shared with PacketBBS) and verified by `Totp`, which rejects a reused code.
+- The daemon sends `plaintext: true` to `POST /api/auth/login` for unencrypted connections, so the route can apply the user's password block.
+- QWK transfer keeps the plain `Password:` prompt, because QWK automation parses it.
+- Opt-in changes go through `/api/user/terminal-signin/*`.
+
+---
+
 ## Key Source Files
 
 | Path | Role |
@@ -40,7 +52,7 @@ Both daemons hand off to the same `BbsSession` flow after transport setup:
 
 1. **Transport handshake** — For non-SSH streams, `BbsSession::detectRloginHandshake()` inspects the connection for an RFC 1282 RLogin client handshake (leading null byte followed by client/server usernames and terminal type/speed); if detected, it returns the null-byte ACK, enables ANSI, and sets `$state['is_rlogin'] = true` to suppress Telnet IAC negotiation and echo commands. Otherwise, Telnet negotiates NAWS, echo control, and optional TLS. SSH reads PTY dimensions from `pty-req` and probes Sixel capability. Before negotiation, if the TCP connection originates from a trusted address (`TELNET_TRUSTED_PROXIES`, plus loopback and the daemon's own bind address), `TelnetServer` consumes an optional HAProxy PROXY protocol v1 header (non-destructive peek) and re-points `$peerName` / `$peerIp` at the real client. This is how PubTerm's per-session forwarder conveys the browser visitor's address; connection rate limiting then keys on it.
 2. **Pre-login menu** — Login / Register / Reset password / Login and run terminal setup / QWK (when enabled) / Quit. Registration posts to the shared `/api/register` flow, so whether the account stays pending or is auto-approved is controlled centrally by `BbsConfig::shouldRequireRegistrationApproval()`. `BbsSession::attemptRegistration()` first calls `showHouseRulesAndConfirm()`, which renders `AppearanceConfig::getHouseRulesMarkdown()` (falling back to the built-in `ui.rules.*` default rule set when no override exists) in a paged box and requires the user to type `YES` before any fields are prompted. Auto-approved registrations now return a normal authenticated session and continue directly into the terminal session without forcing a reconnect. Choosing **T** sets `force_terminal_setup` on the login result, which makes the post-login setup step in `BbsSession::handle()` run `TerminalSettingsHandler::runDetectionWizard()` even when the user already has saved terminal settings.
-3. **Authentication** — Username/password via `POST /api/auth/login`, or auto-login via auto-approved `POST /api/register`; session cookie stored in `$state`.
+3. **Authentication** — Username/password via `POST /api/auth/login`, a one-time code (see [Code sign-in](#code-sign-in)), or auto-login via auto-approved `POST /api/register`; session cookie stored in `$state`. An idle timeout or disconnect at these prompts closes the connection without counting a failed login (`$state['input_closed']`).
 4. **Session init** — Single `GET /api/config/session-init` call returns timezone, locale, date format, charset, ANSI color flag, idle timeout thresholds, and main menu key bindings.
 5. **Main menu loop** — `BbsSession::handle()` runs the menu, dispatches to feature handlers, and processes resize events on each iteration.
 6. **Feature handlers** — Each handler runs until the user exits back to the main menu. Handlers share `$conn`, `$state`, and `$session` passed by reference.

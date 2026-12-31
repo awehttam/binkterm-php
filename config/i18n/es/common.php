@@ -5562,12 +5562,12 @@ return [
     'ui.ai_assistant.usage_warning'            => 'La asistencia de IA es solo para interpretacion. No esta pensada para redactar respuestas ni mensajes nuevos. Revise todo con cuidado para evitar publicar informacion incorrecta o contenido IA de baja calidad.',
 
     // PacketBBS TOTP Authenticator (settings page)
-    'ui.settings.packetbbs_totp.title'              => 'Autenticador PacketBBS',
-    'ui.settings.packetbbs_totp.help'               => 'Activa el inicio de sesion por codigo de un solo uso para acceso por radio PacketBBS y MeshCore. Tras la inscripcion, usa LOGIN <usuario> <codigo-6-digitos> desde tu dispositivo de radio en lugar de contrasena.',
-    'ui.settings.packetbbs_totp.status_enabled'     => 'Autenticador activado. Puedes iniciar sesion por radio con un codigo de un solo uso.',
-    'ui.settings.packetbbs_totp.status_disabled'    => 'No inscrito. El inicio de sesion por radio esta desactivado hasta que configures un autenticador.',
+    'ui.settings.packetbbs_totp.title'              => 'Acceso por radio a PacketBBS',
+    'ui.settings.packetbbs_totp.help'               => 'Acceda a PacketBBS y MeshCore con un código de un solo uso en lugar de una contraseña: LOGIN <username> <6-digit-code>. La misma entrada de la aplicación de autenticación sirve para el acceso por terminal (Telnet y SSH). Cada uno se activa por separado.',
+    'ui.settings.packetbbs_totp.status_enabled'     => 'El acceso por radio está activado.',
+    'ui.settings.packetbbs_totp.status_disabled'    => 'El acceso por radio está desactivado.',
     'ui.settings.packetbbs_totp.enable_btn'         => 'Configurar autenticador',
-    'ui.settings.packetbbs_totp.disable_btn'        => 'Desactivar autenticador',
+    'ui.settings.packetbbs_totp.disable_btn'        => 'Desactivar el acceso por radio',
     'ui.settings.packetbbs_totp.setup_step1'        => 'Abre tu app de autenticacion y escanea el codigo QR siguiente, o introduce el secreto manualmente.',
     'ui.settings.packetbbs_totp.setup_qr_label'     => 'Codigo QR de inscripcion',
     'ui.settings.packetbbs_totp.setup_qr_alt'       => 'Codigo QR de inscripcion del autenticador PacketBBS',
@@ -5577,8 +5577,8 @@ return [
     'ui.settings.packetbbs_totp.verify_placeholder' => '000000',
     'ui.settings.packetbbs_totp.verify_btn'         => 'Verificar y activar',
     'ui.settings.packetbbs_totp.verify_success'     => 'Autenticador inscrito. Inicia sesion por radio con: LOGIN <usuario> <codigo-6-digitos>',
-    'ui.settings.packetbbs_totp.disable_confirm'    => '¿Desactivar el autenticador PacketBBS? Ya no podras iniciar sesion desde dispositivos de radio.',
-    'ui.settings.packetbbs_totp.disable_success'    => 'Autenticador PacketBBS desactivado.',
+    'ui.settings.packetbbs_totp.disable_confirm'    => '¿Desactivar el acceso por radio a PacketBBS? Ya no podrá acceder desde dispositivos de radio.',
+    'ui.settings.packetbbs_totp.disable_success'    => 'Acceso por radio a PacketBBS desactivado.',
     'ui.settings.packetbbs_totp.login_hint'         => 'Inicio de sesion por radio: LOGIN <usuario> <codigo-6-digitos>',
     'ui.settings.packetbbs_totp.load_failed'        => 'No se pudo cargar el estado del autenticador.',
     // Bulletins

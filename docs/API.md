@@ -905,6 +905,7 @@ Login credentials
 | `username` | string | Yes | User login name |
 | `password` | string | Yes | User password |
 | `service` | string | No | Service identifier (default: 'web') |
+| `plaintext` | boolean | No | Set by the terminal daemon on unencrypted connections. A user who has blocked password sign-in there gets the normal 401 |
 
 **Response** _(JSON)_
 
@@ -8411,7 +8412,9 @@ Open Graph metadata or error
 | `GET` | [`/api/user/packetbbs-totp/status`](#get-apiuserpacketbbs-totpstatus) | Yes | Check PacketBBS TOTP enrollment status. |
 | `POST` | [`/api/user/packetbbs-totp/setup`](#post-apiuserpacketbbs-totpsetup) | Yes | Generate a new pending TOTP secret for PacketBBS authenticator enrollment. |
 | `POST` | [`/api/user/packetbbs-totp/verify-enrollment`](#post-apiuserpacketbbs-totpverify-enrollment) | Yes | Verify TOTP code and activate the pending secret. |
-| `POST` | [`/api/user/packetbbs-totp/disable`](#post-apiuserpacketbbs-totpdisable) | Yes | Disable and clear the user's PacketBBS TOTP secret. |
+| `POST` | [`/api/user/packetbbs-totp/disable`](#post-apiuserpacketbbs-totpdisable) | Yes | Turn PacketBBS radio login off. |
+| `GET` | [`/api/user/terminal-signin/status`](#get-apiuserterminal-signinstatus) | Yes | Get terminal code sign-in opt-in state. |
+| `POST` | [`/api/user/terminal-signin/{action}`](#post-apiuserterminal-signinaction) | Yes | Change terminal code sign-in settings. |
 | `GET` | [`/api/user/meshcore/contacts`](#get-apiusermeshcorecontacts) | Yes | List the current user's registered MeshCore radio contacts. |
 | `POST` | [`/api/user/meshcore/contacts`](#post-apiusermeshcorecontacts) | Yes | Register a MeshCore radio contact for the current user. |
 | `PUT` | [`/api/user/meshcore/contacts/{id}`](#put-apiusermeshcorecontactsid) | Yes | Update a user's MeshCore contact name. |
@@ -8669,7 +8672,7 @@ Success response with localization key
 
 **Requires authentication**
 
-Updates email, location, and about_me fields. Optionally changes password if current_password and new_password are provided. Real name cannot be changed. Accepts JSON or form-encoded input.
+Updates email, location, and about_me fields. Changing the email address requires current_password. Optionally changes password if current_password and new_password are provided. Real name cannot be changed. Accepts JSON or form-encoded input.
 
 **Request Body** _(JSON)_
 
@@ -8681,7 +8684,7 @@ Profile update request
 | `email` | string | No | Email address |
 | `location` | string | No | User location |
 | `about_me` | string | No | Bio/about section |
-| `current_password` | string | No | Current password (required if changing password) |
+| `current_password` | string | No | Current password (required if changing the email address or password) |
 | `new_password` | string | No | New password (minimum 6 characters) |
 
 **Response** _(JSON)_
@@ -9556,16 +9559,15 @@ Confirmation of successful key revocation.
 
 **Requires authentication**
 
-Returns whether the user has PacketBBS TOTP (time-based one-time password) authentication enabled. Status is stored in UserMeta.
+Returns the state of PacketBBS radio login.
 
 **Response** _(JSON)_
-
-PacketBBS TOTP enrollment status.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `success` | boolean | Operation success flag |
-| `enabled` | boolean | Whether PacketBBS TOTP is enabled for user |
+| `enabled` | boolean | Whether PacketBBS radio login is on |
+| `enrolled` | boolean | Whether an authenticator secret exists, possibly set up for terminal sign-in |
 
 ---
 
@@ -9573,11 +9575,15 @@ PacketBBS TOTP enrollment status.
 
 **Requires authentication**
 
-Initiates TOTP setup by generating a new secret and storing it as pending in user metadata. Returns the BASE32 secret, otpauth URI, and QR code SVG for client-side display. The secret is not activated until verified via /verify-enrollment. Useful for setting up time-based one-time password authentication.
+Generates a pending authenticator secret. The active secret, shared with terminal sign-in, is replaced only when a code from the new one is confirmed.
+
+**Request Body** _(JSON)_
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `current_password` | string | Yes | Account password |
 
 **Response** _(JSON)_
-
-TOTP setup data including secret and QR code
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -9590,7 +9596,8 @@ TOTP setup data including secret and QR code
 
 | Status | Description |
 |--------|-------------|
-| 500 | Setup failed (e.g., metadata write error) |
+| 400 | Current password is incorrect |
+| 500 | Setup failed |
 
 ---
 
@@ -9598,19 +9605,16 @@ TOTP setup data including secret and QR code
 
 **Requires authentication**
 
-Validates a 6-digit code against the pending TOTP secret. On success, promotes the pending secret to active, sets enrollment state to enabled, and clears the pending secret. Code must be exactly 6 digits. Fails if no pending secret exists or code is invalid.
+Turns PacketBBS radio login on with a code from the pending secret or the existing one.
 
 **Request Body** _(JSON)_
 
-TOTP code for verification
-
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `code` | string | Yes | 6-digit code from authenticator app |
+| `code` | string | Yes | 6-digit code from the authenticator app |
+| `current_password` | string | No | Account password (required when no setup is pending) |
 
 **Response** _(JSON)_
-
-Confirmation of successful enrollment
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -9620,9 +9624,7 @@ Confirmation of successful enrollment
 
 | Status | Description |
 |--------|-------------|
-| 400 | Invalid code format (not 6 digits) or code verification failed |
-| 400 | No pending secret found; setup must be initiated first |
-| 500 | Failed to activate secret (metadata write error) |
+| 400 | Invalid code, or incorrect password |
 
 ---
 
@@ -9630,11 +9632,15 @@ Confirmation of successful enrollment
 
 **Requires authentication**
 
-Removes all TOTP-related metadata for the authenticated user, including active secret, pending secret, and enabled flag. Effectively disables two-factor authentication via TOTP for the user.
+Turns PacketBBS radio login off. The secret is deleted only if terminal sign-in does not use it.
+
+**Request Body** _(JSON)_
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `current_password` | string | Yes | Account password |
 
 **Response** _(JSON)_
-
-Confirmation of successful disabling
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -9644,7 +9650,89 @@ Confirmation of successful disabling
 
 | Status | Description |
 |--------|-------------|
-| 500 | Failed to disable authenticator (metadata write error) |
+| 400 | Current password is incorrect |
+
+---
+
+#### `GET /api/user/terminal-signin/status`
+
+**Requires authentication**
+
+Returns the user's terminal code sign-in settings. `_enabled` is what the user chose; `_active` is whether it works right now.
+
+**Response** _(JSON)_
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `success` | boolean | Operation success flag |
+| `status` | object | Opt-in state |
+| `status.feature` | boolean | Whether the sysop has the feature on |
+| `status.mail_available` | boolean | Whether SMTP is configured |
+| `status.has_email` | boolean | Whether the account has an email address |
+| `status.email_enabled` | boolean | Emailed codes turned on |
+| `status.email_active` | boolean | Emailed codes currently usable |
+| `status.email_unverified` | boolean | Account email changed since it was confirmed |
+| `status.totp_enrolled` | boolean | An authenticator secret exists |
+| `status.totp_enabled` | boolean | Authenticator sign-in turned on |
+| `status.totp_active` | boolean | Authenticator sign-in currently usable |
+| `status.block_set` | boolean | User asked to block password sign-in over plain Telnet |
+| `status.block_active` | boolean | The block is currently enforced |
+
+---
+
+#### `POST /api/user/terminal-signin/{action}`
+
+**Requires authentication**
+
+Changes one setting. Every action except `email-confirm` requires `current_password`.
+
+| Action | Effect |
+|--------|--------|
+| `email-start` | Emails a confirmation code and returns a challenge |
+| `email-confirm` | Turns emailed codes on |
+| `email-disable` | Turns emailed codes off |
+| `totp-setup` | Creates a pending authenticator secret |
+| `totp-enable` | Turns authenticator sign-in on |
+| `totp-disable` | Turns authenticator sign-in off |
+| `block` | Sets or clears the plain Telnet password block |
+
+**Request Body** _(JSON)_
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `current_password` | string | No | Account password (required except for `email-confirm`) |
+| `challenge` | string | No | From `email-start`, for `email-confirm` |
+| `code` | string | No | 6-digit code, for `email-confirm` and `totp-enable` |
+| `blocked` | boolean | No | For `block` |
+
+**Response** _(JSON)_
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `success` | boolean | True on success |
+| `challenge` | string | `email-start` only |
+| `secret` | string | `totp-setup` only: BASE32-encoded secret |
+| `uri` | string | `totp-setup` only: otpauth:// URI |
+| `qr_code` | string | `totp-setup` only: QR code data URI |
+| `status` | object | All actions except `email-start` and `totp-setup` |
+| `status.feature` | boolean | Whether the sysop has the feature on |
+| `status.mail_available` | boolean | Whether SMTP is configured |
+| `status.has_email` | boolean | Whether the account has an email address |
+| `status.email_enabled` | boolean | Emailed codes turned on |
+| `status.email_active` | boolean | Emailed codes currently usable |
+| `status.email_unverified` | boolean | Account email changed since it was confirmed |
+| `status.totp_enrolled` | boolean | An authenticator secret exists |
+| `status.totp_enabled` | boolean | Authenticator sign-in turned on |
+| `status.totp_active` | boolean | Authenticator sign-in currently usable |
+| `status.block_set` | boolean | User asked to block password sign-in over plain Telnet |
+| `status.block_active` | boolean | The block is currently enforced |
+
+**Error Responses**
+
+| Status | Description |
+|--------|-------------|
+| 400 | Feature off, incorrect password, invalid code, code not sent, or no method to fall back on |
+| 404 | Unknown action |
 
 ---
 

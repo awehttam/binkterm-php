@@ -544,7 +544,7 @@
                                 <div id="totpExistingError" class="alert alert-danger mt-2" style="display:none;"></div>
                             </div>
                             <button type="button" class="btn btn-outline-primary" onclick="setupPacketBbsTotp()">
-                                <i class="fas fa-key me-1"></i>{{ t('ui.settings.packetbbs_totp.enable_btn', {}, locale, ['common']) }}
+                                <i class="fas fa-key me-1"></i><span id="totpSetupLabel">{{ t('ui.settings.packetbbs_totp.enable_btn', {}, locale, ['common']) }}</span>
                             </button>
                         </div>
 
@@ -2114,6 +2114,9 @@ function loadPacketBbsTotpStatus() {
         .done(function(data) {
             $('#totpLoading').hide();
             $('#totpExisting').toggle(!!data.enrolled);
+            $('#totpSetupLabel').text(data.enrolled
+                ? uiT('ui.settings.terminal_signin.totp_new', 'Set up a new authenticator entry')
+                : uiT('ui.settings.packetbbs_totp.enable_btn', 'Set up authenticator'));
             $('#totpExistingCode').val('');
             $('#totpExistingError').hide();
             if (data.enabled) {
@@ -2185,13 +2188,13 @@ function verifyPacketBbsTotpEnrollment() {
 }
 
 function disablePacketBbsTotp() {
-    if (!confirm(uiT('ui.settings.packetbbs_totp.disable_confirm', 'Disable PacketBBS authenticator? You will no longer be able to log in from radio devices.'))) return;
+    if (!confirm(uiT('ui.settings.packetbbs_totp.disable_confirm', 'Turn off PacketBBS radio login? You will no longer be able to log in from radio devices.'))) return;
     $('#totpDisableStatus').html('');
     postJson('/api/user/packetbbs-totp/disable', { current_password: $('#totpPassword').val() })
         .done(function(data) {
             if (data.success) {
                 $('#totpEnabled').hide();
-                $('#totpSuccessMsg').show().text(uiT('ui.settings.packetbbs_totp.disable_success', 'PacketBBS authenticator disabled.'));
+                $('#totpSuccessMsg').show().text(uiT('ui.settings.packetbbs_totp.disable_success', 'PacketBBS radio login turned off.'));
                 $('#totpDisabled').show();
             }
         })

@@ -11,6 +11,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [BBS Directory Website Links](#bbs-directory-website-links)
 - [Message Search](#message-search)
 - [Registration Screening](#registration-screening)
+- [Terminal Code Sign-in](#terminal-code-sign-in)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -44,6 +45,11 @@ Make sure you have a current backup of your database and files before upgrading.
 ### Registration Screening
 
 - A new, optional signal checks signup addresses against a downloaded list of addresses that recently attacked honeypots. It is on by default for new screening setups. If you have already saved screening settings, it stays off until you save them again.
+
+### Terminal Code Sign-in
+
+- Users can sign in to the terminal server with an emailed code or an authenticator app code instead of their password, and can block password sign-in over plain Telnet.
+- Changing the account email address, and changing PacketBBS radio login, now require the current password.
 
 ---
 
@@ -94,6 +100,22 @@ Registration screening can now match a signup's IP address against [NetAPI's com
 The signal is on by default for new screening setups, and runs only while registration screening itself is turned on. If you have already saved screening settings, it stays off until you save them again: under **Admin → BBS Settings → Registration Screening**, **Known attacker address** is shown ticked, and saving turns it on. Clear the box first to leave it off. Its default weight is 30, the same as the default threshold, so in `enforce` mode a match alone holds the signup for review. Screening never rejects a signup. Some listed addresses are shared by many people, who would have to wait for approval.
 
 The binkp scheduler downloads the list from netapi.com every 6 hours while the signal is enabled.
+
+## Terminal Code Sign-in
+
+Plain Telnet sends your username and password across the network in clear text. Users can now sign in to the terminal server with a one-time code instead, after turning a method on under **Settings -> Account -> Terminal Sign-in**:
+
+- **Emailed code.** The BBS sends a confirmation code to the account's email address first, and sign-in codes go only to that confirmed address. This needs working SMTP settings.
+- **Authenticator app.** A 6-digit code from an authenticator app, set up in the web interface.
+
+At the terminal, press Enter at the password prompt and choose a method. A user with a method turned on can also block password sign-in over plain Telnet; web, SSH and TLS Telnet still accept the password. A code keeps the password off the network, but a plain Telnet session remains unencrypted.
+
+The feature is on by default and each user opts in. Sysops can turn it off under **Admin -> BBS Settings -> Features**.
+
+Two related changes affect all users, including those who do not use code sign-in:
+
+- Changing the account email address now requires the current password.
+- PacketBBS radio login and terminal sign-in share one authenticator app entry, so setting up a new entry replaces it for both. Setting up or turning off PacketBBS radio login now requires the current password. Existing PacketBBS entries keep working.
 
 ## Upgrade Instructions
 

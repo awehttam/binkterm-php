@@ -197,10 +197,13 @@ Steps for the user:
 
 1. Log in to the web UI.
 2. Open `Settings -> Account`.
-3. Find `PacketBBS Authenticator`.
-4. Click `Set up authenticator`.
-5. Scan the QR code with a TOTP authenticator app, or enter the secret manually.
-6. Enter the 6-digit code to verify enrollment.
+3. Find `PacketBBS Radio Login`.
+4. Enter your current password.
+5. Click `Set up authenticator`.
+6. Scan the QR code with a TOTP authenticator app, or enter the secret manually.
+7. Enter the 6-digit code to verify enrollment.
+
+The authenticator app entry is shared with terminal server code sign-in. A user who already has an entry can enter a code from it instead of setting up a new one. Setting up a new entry replaces it for both, and each 6-digit code can be used only once across the two.
 
 The authenticator issuer is:
 
@@ -1237,7 +1240,7 @@ Fix:
 
 Possible causes:
 
-- User has not enrolled PacketBBS Authenticator in `Settings -> Account`.
+- User has not turned on PacketBBS Radio Login in `Settings -> Account`.
 - User entered an expired or incorrect TOTP code.
 - Too many failed attempts were made from the sender node.
 - The BBS account is inactive.
