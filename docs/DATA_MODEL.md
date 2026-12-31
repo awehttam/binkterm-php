@@ -95,6 +95,12 @@ Key-value store for arbitrary user metadata.
 
 Used for: MCP bearer keys, per-user AI and display settings, daily login tracking, and other extensible preferences. Unique index on `(user_id, keyname)`.
 
+### `terminal_signin_codes`
+
+Short-lived emailed codes for terminal server sign-in (`purpose` `login`) and email confirmation (`verify`). Codes and challenges are stored hashed. Requests for unknown accounts are stored too, so send limits apply to them. Rows older than an hour are purged.
+
+The opt-in itself lives in `users_meta`: `terminal_signin_email`, `terminal_totp_enabled`, `terminal_block_plaintext`, and the authenticator secret `totp_secret`, which PacketBBS shares.
+
 ### `user_ansi_avatars`
 
 One optional Synchronet-compatible avatar per account. The BIN is glyph and attribute data, not an escape script. See [AnsiAvatars.md](AnsiAvatars.md).
