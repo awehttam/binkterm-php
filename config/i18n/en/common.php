@@ -5529,12 +5529,12 @@ return [
     'ui.userguide.not_found' => 'User guide not found.',
 
     // PacketBBS TOTP Authenticator (settings page)
-    'ui.settings.packetbbs_totp.title'              => 'PacketBBS Authenticator',
-    'ui.settings.packetbbs_totp.help'               => 'Enable one-time code login for PacketBBS and MeshCore radio access. After enrolling, use LOGIN <username> <6-digit-code> from your radio device instead of a password.',
-    'ui.settings.packetbbs_totp.status_enabled'     => 'Authenticator enabled. You can log in via radio using a one-time code.',
-    'ui.settings.packetbbs_totp.status_disabled'    => 'Not enrolled. Radio login is disabled until you set up an authenticator.',
+    'ui.settings.packetbbs_totp.title'              => 'PacketBBS Radio Login',
+    'ui.settings.packetbbs_totp.help'               => 'Log in to PacketBBS and MeshCore with a one-time code instead of a password: LOGIN <username> <6-digit-code>. The same authenticator app entry also works for Terminal Sign-in (Telnet and SSH). Each is turned on separately.',
+    'ui.settings.packetbbs_totp.status_enabled'     => 'Radio login is on.',
+    'ui.settings.packetbbs_totp.status_disabled'    => 'Radio login is off.',
     'ui.settings.packetbbs_totp.enable_btn'         => 'Set up authenticator',
-    'ui.settings.packetbbs_totp.disable_btn'        => 'Disable authenticator',
+    'ui.settings.packetbbs_totp.disable_btn'        => 'Turn off radio login',
     'ui.settings.packetbbs_totp.setup_step1'        => 'Open your authenticator app and scan the QR code below, or enter the secret manually.',
     'ui.settings.packetbbs_totp.setup_qr_label'     => 'Enrollment QR code',
     'ui.settings.packetbbs_totp.setup_qr_alt'       => 'PacketBBS authenticator enrollment QR code',
@@ -5544,8 +5544,8 @@ return [
     'ui.settings.packetbbs_totp.verify_placeholder' => '000000',
     'ui.settings.packetbbs_totp.verify_btn'         => 'Verify and enable',
     'ui.settings.packetbbs_totp.verify_success'     => 'Authenticator enrolled. Log in via radio with: LOGIN <username> <6-digit-code>',
-    'ui.settings.packetbbs_totp.disable_confirm'    => 'Disable PacketBBS authenticator? You will no longer be able to log in from radio devices.',
-    'ui.settings.packetbbs_totp.disable_success'    => 'PacketBBS authenticator disabled.',
+    'ui.settings.packetbbs_totp.disable_confirm'    => 'Turn off PacketBBS radio login? You will no longer be able to log in from radio devices.',
+    'ui.settings.packetbbs_totp.disable_success'    => 'PacketBBS radio login turned off.',
     'ui.settings.packetbbs_totp.login_hint'         => 'Radio login: LOGIN <username> <6-digit-code>',
     'ui.settings.packetbbs_totp.load_failed'        => 'Failed to load authenticator status.',
 

@@ -5534,12 +5534,12 @@ return [
     'ui.userguide.not_found' => 'Руководство пользователя не найдено.',
 
     // PacketBBS TOTP Authenticator (settings page)
-    'ui.settings.packetbbs_totp.title' => 'Аутентификатор PacketBBS',
-    'ui.settings.packetbbs_totp.help' => 'Включите вход по одноразовому коду для PacketBBS и доступа к MeshCore по радио. После регистрации используйте команду LOGIN <имя_пользователя> <6-значный_код> на радиоустройстве вместо пароля.',
-    'ui.settings.packetbbs_totp.status_enabled' => 'Аутентификатор включён. Вы можете войти через радио, используя одноразовый код.',
-    'ui.settings.packetbbs_totp.status_disabled' => 'Не зарегистрирован. Вход через радио отключён — сначала настройте аутентификатор.',
+    'ui.settings.packetbbs_totp.title' => 'Радиовход в PacketBBS',
+    'ui.settings.packetbbs_totp.help' => 'Входите в PacketBBS и MeshCore по одноразовому коду вместо пароля: LOGIN <username> <6-digit-code>. Та же запись в приложении-аутентификаторе подходит и для входа через терминал (Telnet и SSH). Каждый способ включается отдельно.',
+    'ui.settings.packetbbs_totp.status_enabled' => 'Радиовход включен.',
+    'ui.settings.packetbbs_totp.status_disabled' => 'Радиовход отключен.',
     'ui.settings.packetbbs_totp.enable_btn' => 'Настроить аутентификатор',
-    'ui.settings.packetbbs_totp.disable_btn' => 'Отключить аутентификатор',
+    'ui.settings.packetbbs_totp.disable_btn' => 'Отключить радиовход',
     'ui.settings.packetbbs_totp.setup_step1' => 'Откройте приложение-аутентификатор и отсканируйте QR-код ниже либо введите секретный код вручную.',
     'ui.settings.packetbbs_totp.setup_qr_label' => 'QR-код для регистрации',
     'ui.settings.packetbbs_totp.setup_qr_alt' => 'QR-код регистрации аутентификатора PacketBBS',
@@ -5549,8 +5549,8 @@ return [
     'ui.settings.packetbbs_totp.verify_placeholder' => '000000',
     'ui.settings.packetbbs_totp.verify_btn' => 'Подтвердить и включить',
     'ui.settings.packetbbs_totp.verify_success' => 'Аутентификатор зарегистрирован. Для входа через радио используйте: LOGIN <имя_пользователя> <6-значный_код>',
-    'ui.settings.packetbbs_totp.disable_confirm' => 'Отключить аутентификатор PacketBBS? После этого вы не сможете входить в систему с радиоустройств.',
-    'ui.settings.packetbbs_totp.disable_success' => 'Аутентификатор PacketBBS отключён.',
+    'ui.settings.packetbbs_totp.disable_confirm' => 'Отключить радиовход в PacketBBS? Вы больше не сможете входить с радиоустройств.',
+    'ui.settings.packetbbs_totp.disable_success' => 'Радиовход в PacketBBS отключен.',
     'ui.settings.packetbbs_totp.login_hint' => 'Вход через радио: LOGIN <имя_пользователя> <6-значный_код>',
     'ui.settings.packetbbs_totp.load_failed' => 'Не удалось загрузить статус аутентификатора.',
 
