@@ -95,6 +95,9 @@ class BinkdProcessor
             try {
                 if ($this->processPacket($file)) {
                     $processed++;
+                    // Removed while the packet still holds its name, so this
+                    // cannot delete the receipt of a newly received namesake
+                    (new InboundReceipts($this->inboundPath))->remove(basename($file));
                     $this->handleProcessedPacket($file);
                 }
             } catch (\Exception $e) {
