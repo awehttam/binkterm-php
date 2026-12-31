@@ -121,7 +121,7 @@ On touch devices, you can also **swipe left** to move to the next message and **
 
 ### Sending Netmail
 
-To send a netmail, click **Compose** in the navigation bar and choose **Netmail**. You'll need to address it using the recipient's FTN address — for example, `John Doe @ 1:218/700` — or you can look up a user by searching the **Nodelist**.
+To send a netmail, click **Netmail** in the navigation bar, then click **Compose**. You'll need to address it using the recipient's FTN address — for example, `John Doe @ 1:218/700` — or you can look up a user by searching the **Nodelist**.
 
 You can also send netmail directly to a user on *this* BBS by simply choosing their username from your contacts.
 
@@ -297,7 +297,7 @@ Go to **BBS Lists → PacketBBS Nodes**. Each listed node shows its location and
 The bridge node needs to know about your radio so it can relay traffic to you. Register it under **Settings → MeshCore Radio**:
 
 1. Go to **Settings → MeshCore Radio**.
-2. Click **Register a radio**.
+2. Click **Add Radio**.
 3. Enter your radio's full **64-character public key**, or use the **QR scanner** button to fill it in directly from your MeshCore app.
 4. Select the bridge node you identified in Step 2 as your **Companion Radio**.
 5. Save. If your full public key is already known, the BBS will automatically add your radio to the bridge's contact list. Otherwise it will be claimed when the bridge next hears from you.

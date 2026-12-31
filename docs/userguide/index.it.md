@@ -121,7 +121,7 @@ La **Netmail** e la controparte privata dell'echomail — messaggi diretti, da u
 
 ### Inviare una Netmail
 
-Per inviare una netmail, clicca **Componi** nella barra di navigazione e scegli **Netmail**. Dovrai indirizzarla usando l'indirizzo FTN del destinatario — ad esempio, `John Doe @ 1:218/700` — oppure puoi cercare un utente tramite il **Nodelist**.
+Per inviare una netmail, clicca **Netmail** nella barra di navigazione e poi **Componi**. Dovrai indirizzarla usando l'indirizzo FTN del destinatario — ad esempio, `John Doe @ 1:218/700` — oppure puoi cercare un utente tramite il **Nodelist**.
 
 Puoi anche inviare netmail direttamente a un utente *su questo* BBS scegliendo semplicemente il suo nome utente dai tuoi contatti.
 
@@ -297,7 +297,7 @@ Vai su **Liste BBS → Nodi PacketBBS**. Ogni nodo elencato mostra la sua posizi
 Il nodo bridge deve conoscere la tua radio per poter instradare il traffico verso di te. Registrala in **Impostazioni → Radio MeshCore**:
 
 1. Vai su **Impostazioni → Radio MeshCore**.
-2. Clicca su **Registra una radio**.
+2. Clicca su **Aggiungi radio**.
 3. Inserisci la **chiave pubblica completa a 64 caratteri** della tua radio, oppure usa il pulsante **scanner QR** per compilarla direttamente dall\'app MeshCore.
 4. Seleziona il nodo bridge identificato al Passaggio 2 come tua **Radio compagna**.
 5. Salva. Se la tua chiave pubblica completa è già nota, il BBS aggiungerà automaticamente la tua radio all\'elenco contatti del bridge. Altrimenti verrà acquisita la prossima volta che il bridge ti sentirà.

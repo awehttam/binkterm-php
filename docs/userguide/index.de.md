@@ -121,7 +121,7 @@ Auf Touch-Geräten kannst du außerdem **nach links wischen**, um zur nächsten 
 
 ### Netmail senden
 
-Um eine Netmail zu senden, klicke auf **Verfassen** in der Navigationsleiste und wähle **Netmail**. Du musst sie mit der FTN-Adresse des Empfängers adressieren — zum Beispiel `John Doe @ 1:218/700` — oder du kannst einen Benutzer über die **Nodelist** suchen.
+Um eine Netmail zu senden, klicke auf **Netmail** in der Navigationsleiste und dann auf **Verfassen**. Du musst sie mit der FTN-Adresse des Empfängers adressieren — zum Beispiel `John Doe @ 1:218/700` — oder du kannst einen Benutzer über die **Nodelist** suchen.
 
 Du kannst auch direkt eine Netmail an einen Benutzer auf *diesem* BBS senden, indem du einfach dessen Benutzernamen aus deinen Kontakten auswählst.
 
@@ -297,7 +297,7 @@ Gehe zu **BBS-Listen → PacketBBS-Knoten**. Jeder aufgeführte Knoten zeigt sei
 Der Brückenknoten muss deine Radio kennen, um den Funkverkehr zu dir weiterleiten zu können. Registriere sie unter **Einstellungen → MeshCore-Radio**:
 
 1. Gehe zu **Einstellungen → MeshCore-Radio**.
-2. Klicke auf **Radio registrieren**.
+2. Klicke auf **Radio hinzufügen**.
 3. Gib die Kennung deines Knotens ein — entweder die **12-stellige Knoten-ID**, die in der MeshCore-App angezeigt wird, oder deinen vollständigen **64-stelligen öffentlichen Schlüssel**, falls bekannt.
 4. Wähle den in Schritt 2 gefundenen Brückenknoten als **Begleitradio** aus.
 5. Speichern. Wenn dein vollständiger öffentlicher Schlüssel bereits bekannt ist, fügt das BBS deine Radio automatisch zur Kontaktliste der Brücke hinzu. Andernfalls wird sie beim nächsten Funkkontakt zugeordnet.

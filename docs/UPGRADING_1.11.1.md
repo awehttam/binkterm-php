@@ -12,6 +12,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [Message Search](#message-search)
 - [Registration Screening](#registration-screening)
 - [Terminal Code Sign-in](#terminal-code-sign-in)
+- [Translations and User Guide](#translations-and-user-guide)
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
@@ -50,6 +51,12 @@ Make sure you have a current backup of your database and files before upgrading.
 
 - Users can sign in to the terminal server with an emailed code or an authenticator app code instead of their password, and can block password sign-in over plain Telnet.
 - Changing the account email address, and changing PacketBBS radio login, now require the current password.
+
+### Translations and User Guide
+
+- The user guide is now available in Russian.
+- Parts of the Russian and German interface that appeared in English are now translated.
+- The user guide in every language now gives the correct steps for writing a netmail and registering a MeshCore radio.
 
 ---
 
@@ -116,6 +123,14 @@ Two related changes affect all users, including those who do not use code sign-i
 
 - Changing the account email address now requires the current password.
 - PacketBBS radio login and terminal sign-in share one authenticator app entry, so setting up a new entry replaces it for both. Setting up or turning off PacketBBS radio login now requires the current password. Existing PacketBBS entries keep working.
+
+## Translations and User Guide
+
+Users whose language is Russian previously saw the English user guide. The **User Guide** page now shows them a Russian one.
+
+In the Russian interface, the following appeared in English and are now translated: the About page and footer, including **House Rules**; the "page not found", "registration required", access denied and disabled feature messages; the RLogin doors configuration page and the door editor help text; and the process manager panel. Labels for the shoutbox, netmail and echomail now match the wording used elsewhere in the web and terminal interfaces. In the German interface, the netmail **Compose** button and the About page heading are now in German.
+
+The user guide told readers to click a compose link in the navigation bar to send netmail. It now directs them to the **Netmail** page, where the compose button is. The MeshCore radio steps now use the button's actual name, **Add Radio** in English.
 
 ## Upgrade Instructions
 

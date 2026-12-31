@@ -121,7 +121,7 @@ Le **Netmail** est le pendant privé de l'Echomail — des messages directs, de 
 
 ### Envoyer un Netmail
 
-Pour envoyer un Netmail, cliquez sur **Rédiger** dans la barre de navigation et choisissez **Netmail**. Vous devrez l'adresser en utilisant l'adresse FTN du destinataire — par exemple `John Doe @ 1:218/700` — ou vous pouvez rechercher un utilisateur en consultant la **Nodelist**.
+Pour envoyer un Netmail, cliquez sur **Netmail** dans la barre de navigation, puis sur **Rédiger**. Vous devrez l'adresser en utilisant l'adresse FTN du destinataire — par exemple `John Doe @ 1:218/700` — ou vous pouvez rechercher un utilisateur en consultant la **Nodelist**.
 
 Vous pouvez également envoyer un Netmail directement à un utilisateur de *ce* BBS en choisissant simplement son nom d'utilisateur dans vos contacts.
 
@@ -297,7 +297,7 @@ Allez dans **Listes BBS → Nœuds PacketBBS**. Chaque nœud listé indique son 
 Le nœud relais doit connaître votre radio pour pouvoir relayer le trafic vers vous. Enregistrez-la sous **Paramètres → Radio MeshCore** :
 
 1. Allez dans **Paramètres → Radio MeshCore**.
-2. Cliquez sur **Enregistrer une radio**.
+2. Cliquez sur **Ajouter une radio**.
 3. Entrez la **clé publique complète à 64 caractères** de votre radio, ou utilisez le bouton **scanner QR** pour la renseigner directement depuis votre application MeshCore.
 4. Sélectionnez le nœud relais identifié à l\'Étape 2 comme votre **Radio compagne**.
 5. Enregistrez. Si votre clé publique complète est déjà connue, le BBS ajoutera automatiquement votre radio à la liste des contacts du relais. Sinon, elle sera réclamée quand le relais vous entendra la prochaine fois.

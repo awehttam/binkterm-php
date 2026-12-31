@@ -223,7 +223,7 @@ return [
 
     // About Page
     'ui.about.title' => 'Über',
-    'ui.about.about_system' => 'About {system_name}',
+    'ui.about.about_system' => 'Über {system_name}',
     'ui.about.system_name' => 'Systemname',
     'ui.about.sysop' => 'Sysop',
     'ui.about.network_addresses' => 'Netzwerkadressen',
@@ -3264,7 +3264,7 @@ Dies ist eine **eigene Splash-Nachricht**.',
 
     // Netmail Page
     'ui.netmail.title' => 'Netmail',
-    'ui.netmail.compose' => 'Compose',
+    'ui.netmail.compose' => 'Verfassen',
     'ui.netmail.messages' => 'Nachrichten',
     'ui.netmail.delete_selected' => 'Ausgewählt löschen',
     'ui.netmail.quick_stats' => 'Kurzstatistik',
