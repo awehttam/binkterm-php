@@ -10,6 +10,7 @@ Make sure you have a current backup of your database and files before upgrading.
 - [Upgrade Instructions](#upgrade-instructions)
   - [From Git](#from-git)
   - [Using the Installer](#using-the-installer)
+  - [Using Docker](#using-docker)
 
 ## Summary of Changes
 
@@ -59,3 +60,13 @@ scripts/restart_daemons.sh
 ### Using the Installer
 
 Download the latest installer from the [BinktermPHP website](https://lovelybits.org/binktermphp) and run it. The installer handles file replacement, runs setup, and restarts all daemons automatically — no manual steps required.
+
+### Using Docker
+
+Pull the new source, rebuild the image, and recreate the containers. `RUN_SETUP=true` runs `scripts/setup.php`, including database migrations, as the new container starts:
+
+```bash
+git pull
+docker compose build
+RUN_SETUP=true docker compose up -d
+```

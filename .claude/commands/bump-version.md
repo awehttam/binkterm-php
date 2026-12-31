@@ -36,6 +36,7 @@ Link the new doc from `README.md` and the Upgrading section of `docs/index.md` (
 
 ## UPGRADING Doc Rules
 
+- **Docker instructions required**: The Upgrade Instructions section must always include a **Using Docker** subsection, alongside **From Git** and **Using the Installer**. When the release has a manual upgrade step, give the Docker form of it too.
 - **TOC required**: Always add or update the table of contents so headings remain navigable and in sync with the document.
 - **Format**: Start with a table of contents. The first entry must be a summary of changes section grouped by major feature area. After the summary, include fuller descriptions also grouped by feature area.
 - **Voice**: Write as if the reader has no prior exposure to the development work, branch discussions, or the problems being fixed. Every change must be self-contained — no phrases like "the previous issue with X", "as discussed", or "the fix for the problem where...". State what changed, why it matters, and what action the upgrader needs to take.
