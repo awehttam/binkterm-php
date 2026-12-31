@@ -861,4 +861,9 @@ return [
     'errors.reactions.toggle_failed' => 'Reaktion konnte nicht aktualisiert werden',
     'errors.reactions.load_failed' => 'Reaktionen konnten nicht geladen werden',
     'errors.reactions.admin_failed' => 'Reaktionsanfrage fehlgeschlagen',
+    'errors.user.profile.password_required_for_email' => 'Geben Sie Ihr aktuelles Passwort ein, um die E-Mail-Adresse zu ändern',
+    'errors.terminal_signin.unavailable' => 'Die Code-Anmeldung am Terminal ist nicht verfügbar',
+    'errors.terminal_signin.send_failed' => 'Der Code konnte nicht gesendet werden. Prüfen Sie Ihre E-Mail-Adresse oder versuchen Sie es später erneut.',
+    'errors.terminal_signin.invalid_code' => 'Ungültiger oder abgelaufener Code',
+    'errors.terminal_signin.no_method' => 'Aktivieren Sie zuerst eine Code-Anmeldemethode',
 ];

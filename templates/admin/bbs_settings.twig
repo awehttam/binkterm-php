@@ -201,6 +201,11 @@
                             <label class="form-check-label" for="bbsQwk">{{ t('ui.admin.bbs_settings.features.enable_qwk', {}, locale, ['common']) }}</label>
                             <div><small class="text-muted">{{ t('ui.admin.bbs_settings.features.qwk_help', {}, locale, ['common']) }}</small></div>
                         </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="bbsTerminalCodeSignin">
+                            <label class="form-check-label" for="bbsTerminalCodeSignin">{{ t('ui.admin.bbs_settings.features.enable_terminal_code_signin', {}, locale, ['common']) }}</label>
+                            <div><small class="text-muted">{{ t('ui.admin.bbs_settings.features.terminal_code_signin_help', {}, locale, ['common']) }}</small></div>
+                        </div>
                         <div class="form-check mb-3">
                             <input class="form-check-input" type="checkbox" id="bbsMeshcore">
                             <label class="form-check-label" for="bbsMeshcore">{{ t('ui.admin.bbs_settings.features.enable_meshcore', {}, locale, ['common']) }}</label>
@@ -613,6 +618,7 @@ function loadBbsSettings() {
             document.getElementById('bbsBbsDirectory').checked = features.bbs_directory !== false;
             document.getElementById('bbsQwk').checked = !!features.qwk;
             document.getElementById('bbsMeshcore').checked = features.meshcore !== false;
+            document.getElementById('bbsTerminalCodeSignin').checked = features.terminal_code_signin !== false;
             document.getElementById('bbsPgp').checked = !!features.pgp;
             document.getElementById('bbsPgpManagedKeys').checked = !!features.pgp_managed_keys;
             document.getElementById('bbsQwkBbsId').value = data.config?.qwk?.bbs_id || '';
@@ -740,6 +746,7 @@ function saveBbsSettings() {
                     public_files_index: document.getElementById('bbsPublicFilesIndex') ? document.getElementById('bbsPublicFilesIndex').checked : false,
                     qwk: document.getElementById('bbsQwk').checked,
                     meshcore: document.getElementById('bbsMeshcore').checked,
+                    terminal_code_signin: document.getElementById('bbsTerminalCodeSignin').checked,
                     pgp: document.getElementById('bbsPgp').checked,
                     pgp_managed_keys: document.getElementById('bbsPgpManagedKeys').checked
                 },

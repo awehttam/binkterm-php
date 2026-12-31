@@ -862,4 +862,9 @@ return [
     'errors.reactions.toggle_failed' => 'Не удалось обновить реакцию',
     'errors.reactions.load_failed' => 'Не удалось загрузить реакции',
     'errors.reactions.admin_failed' => 'Запрос реакций не выполнен',
+    'errors.user.profile.password_required_for_email' => 'Введите текущий пароль, чтобы изменить адрес электронной почты',
+    'errors.terminal_signin.unavailable' => 'Вход по коду в терминале недоступен',
+    'errors.terminal_signin.send_failed' => 'Не удалось отправить код. Проверьте адрес или повторите позже.',
+    'errors.terminal_signin.invalid_code' => 'Неверный или просроченный код',
+    'errors.terminal_signin.no_method' => 'Сначала включите способ входа по коду',
 ];

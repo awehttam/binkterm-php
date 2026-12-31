@@ -814,4 +814,9 @@ return [
     'errors.reactions.toggle_failed' => 'Échec de la mise à jour de la réaction',
     'errors.reactions.load_failed' => 'Échec du chargement des réactions',
     'errors.reactions.admin_failed' => 'La requête de réactions a échoué',
+    'errors.user.profile.password_required_for_email' => 'Saisissez votre mot de passe actuel pour modifier votre adresse e-mail',
+    'errors.terminal_signin.unavailable' => 'La connexion par code au terminal n\'est pas disponible',
+    'errors.terminal_signin.send_failed' => 'Impossible d\'envoyer un code. Vérifiez votre adresse e-mail ou réessayez plus tard.',
+    'errors.terminal_signin.invalid_code' => 'Code non valide ou expiré',
+    'errors.terminal_signin.no_method' => 'Activez d\'abord une méthode de connexion par code',
 ];

@@ -455,6 +455,49 @@
                     </div>
                 </div>
 
+                {# Terminal server code sign-in #}
+                <div class="card mt-4" id="terminalSignInCard" style="display:none;">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-terminal me-2"></i>{{ t('ui.settings.terminal_signin.title', {}, locale, ['common']) }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">{{ t('ui.settings.terminal_signin.help', {}, locale, ['common']) }}</p>
+                        <div class="mb-3">
+                            <label class="form-label" for="tsiPassword">{{ t('ui.settings.terminal_signin.current_password', {}, locale, ['common']) }}</label>
+                            <input type="password" class="form-control" id="tsiPassword" autocomplete="current-password" style="max-width: 320px;">
+                        </div>
+
+                        <h6>{{ t('ui.settings.terminal_signin.email_heading', {}, locale, ['common']) }}</h6>
+                        <p class="mb-2" id="tsiEmailStatus"></p>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="tsiEmailStart" onclick="startTerminalEmail()">{{ t('ui.settings.terminal_signin.email_send', {}, locale, ['common']) }}</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="tsiEmailDisable" onclick="terminalSignInAction('email-disable')">{{ t('ui.settings.terminal_signin.turn_off', {}, locale, ['common']) }}</button>
+                        <div class="input-group mt-2" id="tsiEmailConfirm" style="display:none; max-width: 320px;">
+                            <input type="text" class="form-control" id="tsiEmailCode" maxlength="6" inputmode="numeric" placeholder="{{ t('ui.settings.terminal_signin.code_placeholder', {}, locale, ['common']) }}">
+                            <button type="button" class="btn btn-primary" onclick="confirmTerminalEmail()">{{ t('ui.settings.terminal_signin.confirm', {}, locale, ['common']) }}</button>
+                        </div>
+
+                        <h6 class="mt-4">{{ t('ui.settings.terminal_signin.totp_heading', {}, locale, ['common']) }}</h6>
+                        <p class="mb-2" id="tsiTotpStatus"></p>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="tsiTotpSetup" onclick="setupTerminalTotp()">{{ t('ui.settings.terminal_signin.totp_new', {}, locale, ['common']) }}</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="tsiTotpDisable" onclick="terminalSignInAction('totp-disable')">{{ t('ui.settings.terminal_signin.turn_off', {}, locale, ['common']) }}</button>
+                        <div id="tsiTotpNew" class="mt-2" style="display:none;">
+                            <img id="tsiQrCode" src="" alt="{{ t('ui.settings.terminal_signin.qr_alt', {}, locale, ['common']) }}" width="220" height="220" class="d-block mb-2">
+                            <input type="text" class="form-control font-monospace" id="tsiSecret" readonly style="max-width: 420px;">
+                        </div>
+                        <div class="input-group mt-2" id="tsiTotpConfirm" style="display:none; max-width: 320px;">
+                            <input type="text" class="form-control" id="tsiTotpCode" maxlength="6" inputmode="numeric" placeholder="{{ t('ui.settings.terminal_signin.code_placeholder', {}, locale, ['common']) }}">
+                            <button type="button" class="btn btn-primary" onclick="terminalSignInAction('totp-enable', {code: $('#tsiTotpCode').val().trim()})">{{ t('ui.settings.terminal_signin.turn_on', {}, locale, ['common']) }}</button>
+                        </div>
+
+                        <div class="form-check mt-4">
+                            <input class="form-check-input" type="checkbox" id="tsiBlock" onchange="terminalSignInAction('block', {blocked: this.checked})">
+                            <label class="form-check-label" for="tsiBlock">{{ t('ui.settings.terminal_signin.block_label', {}, locale, ['common']) }}</label>
+                            <div class="form-text">{{ t('ui.settings.terminal_signin.block_help', {}, locale, ['common']) }}</div>
+                        </div>
+                        <div id="tsiMessage" class="alert mt-3" style="display:none;"></div>
+                    </div>
+                </div>
+
                 {# PacketBBS TOTP Authenticator #}
                 <div class="card mt-4" id="packetBbsTotpCard">
                     <div class="card-header">
@@ -464,6 +507,12 @@
                     </div>
                     <div class="card-body">
                         <p class="text-muted">{{ t('ui.settings.packetbbs_totp.help', {}, locale, ['common']) }}</p>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="totpPassword">{{ t('ui.settings.terminal_signin.current_password', {}, locale, ['common']) }}</label>
+                            <input type="password" class="form-control" id="totpPassword" autocomplete="current-password" style="max-width: 320px;">
+                        </div>
+                        <div class="alert alert-warning">{{ t('ui.settings.terminal_signin.shared_secret_warning', {}, locale, ['common']) }}</div>
 
                         <div id="totpLoading" class="text-muted fst-italic">{{ t('ui.common.loading', {}, locale, ['common']) }}</div>
 
@@ -485,6 +534,14 @@
                             <div class="alert alert-secondary d-flex align-items-center gap-2 mb-3">
                                 <i class="fas fa-mobile-alt"></i>
                                 <span>{{ t('ui.settings.packetbbs_totp.status_disabled', {}, locale, ['common']) }}</span>
+                            </div>
+                            <div class="mb-3" id="totpExisting" style="display:none;">
+                                <p>{{ t('ui.settings.terminal_signin.use_existing', {}, locale, ['common']) }}</p>
+                                <div class="input-group" style="max-width: 320px;">
+                                    <input type="text" class="form-control" id="totpExistingCode" maxlength="6" inputmode="numeric" placeholder="{{ t('ui.settings.terminal_signin.code_placeholder', {}, locale, ['common']) }}">
+                                    <button type="button" class="btn btn-primary" onclick="useExistingPacketBbsTotp()">{{ t('ui.settings.terminal_signin.turn_on', {}, locale, ['common']) }}</button>
+                                </div>
+                                <div id="totpExistingError" class="alert alert-danger mt-2" style="display:none;"></div>
                             </div>
                             <button type="button" class="btn btn-outline-primary" onclick="setupPacketBbsTotp()">
                                 <i class="fas fa-key me-1"></i>{{ t('ui.settings.packetbbs_totp.enable_btn', {}, locale, ['common']) }}
@@ -1026,9 +1083,11 @@ $(document).ready(function() {
     // Load TOTP status when the Account tab is shown.
     document.getElementById('tab-account-btn')?.addEventListener('shown.bs.tab', function() {
         loadPacketBbsTotpStatus();
+        loadTerminalSignIn();
     });
     if (savedTab === '#tab-account') {
         loadPacketBbsTotpStatus();
+        loadTerminalSignIn();
     }
 
     // Load MCP key status when the AI tab is shown
@@ -1946,6 +2005,106 @@ function openMcpHelpModal() {
         });
 }
 
+// --- Terminal code sign-in ---
+
+let terminalEmailChallenge = null;
+
+function postJson(url, data) {
+    return $.ajax({ url: url, method: 'POST', contentType: 'application/json', data: JSON.stringify(data) });
+}
+
+function showTerminalSignInError(xhr) {
+    const fallback = uiT('ui.settings.terminal_signin.failed', 'That change could not be made.');
+    const error = window.getApiErrorMessage ? window.getApiErrorMessage(xhr.responseJSON, fallback) : fallback;
+    $('#tsiMessage').removeClass('alert-success').addClass('alert-danger').text(error).show();
+}
+
+function renderTerminalSignIn(s) {
+    $('#terminalSignInCard').toggle(!!s.feature);
+    let email = s.email_enabled
+        ? uiT('ui.settings.terminal_signin.on', 'On')
+        : uiT('ui.settings.terminal_signin.off', 'Off');
+    if (s.email_unverified) {
+        email = uiT('ui.settings.terminal_signin.email_unverified', 'Suspended until your new email address is confirmed.');
+    } else if (!s.mail_available) {
+        email = uiT('ui.settings.terminal_signin.no_mail', 'This system cannot send email.');
+    }
+    $('#tsiEmailStatus').text(email);
+    $('#tsiEmailStart').toggle(s.mail_available && s.has_email && (!s.email_enabled || s.email_unverified));
+    $('#tsiEmailDisable').toggle(!!s.email_enabled);
+    $('#tsiTotpStatus').text(s.totp_enabled
+        ? uiT('ui.settings.terminal_signin.on', 'On')
+        : uiT('ui.settings.terminal_signin.off', 'Off'));
+    $('#tsiTotpDisable').toggle(!!s.totp_enabled);
+    $('#tsiTotpConfirm').toggle(!s.totp_enabled && !!s.totp_enrolled);
+    $('#tsiBlock').prop('checked', !!s.block_set)
+        .prop('disabled', !s.block_set && !s.email_active && !s.totp_active);
+}
+
+function loadTerminalSignIn() {
+    $.get('/api/user/terminal-signin/status').done(function(data) {
+        renderTerminalSignIn(data.status);
+    });
+}
+
+function terminalSignInAction(action, extra) {
+    $('#tsiMessage').hide();
+    const payload = Object.assign({ current_password: $('#tsiPassword').val() }, extra || {});
+    postJson('/api/user/terminal-signin/' + action, payload)
+        .done(function(data) {
+            $('#tsiEmailConfirm, #tsiTotpNew').hide();
+            $('#tsiEmailCode, #tsiTotpCode, #tsiSecret').val('');
+            $('#tsiQrCode').attr('src', '');
+            renderTerminalSignIn(data.status);
+            $('#tsiMessage').removeClass('alert-danger').addClass('alert-success')
+                .text(uiT('ui.settings.terminal_signin.saved', 'Terminal sign-in updated.')).show();
+        })
+        .fail(function(xhr) {
+            showTerminalSignInError(xhr);
+            loadTerminalSignIn();
+        });
+}
+
+function startTerminalEmail() {
+    $('#tsiMessage').hide();
+    postJson('/api/user/terminal-signin/email-start', { current_password: $('#tsiPassword').val() })
+        .done(function(data) {
+            terminalEmailChallenge = data.challenge;
+            $('#tsiEmailConfirm').show();
+        })
+        .fail(showTerminalSignInError);
+}
+
+function confirmTerminalEmail() {
+    terminalSignInAction('email-confirm', { challenge: terminalEmailChallenge, code: $('#tsiEmailCode').val().trim() });
+}
+
+function setupTerminalTotp() {
+    if (!confirm(uiT('ui.settings.terminal_signin.shared_secret_warning', 'One authenticator entry is shared by terminal sign-in and PacketBBS. Setting up a new one replaces it for both.'))) return;
+    $('#tsiMessage').hide();
+    postJson('/api/user/terminal-signin/totp-setup', { current_password: $('#tsiPassword').val() })
+        .done(function(data) {
+            $('#tsiQrCode').attr('src', data.qr_code || '');
+            $('#tsiSecret').val(data.secret);
+            $('#tsiTotpNew, #tsiTotpConfirm').show();
+        })
+        .fail(showTerminalSignInError);
+}
+
+function useExistingPacketBbsTotp() {
+    $('#totpExistingError').hide();
+    postJson('/api/user/packetbbs-totp/verify-enrollment', {
+        code: $('#totpExistingCode').val().trim(),
+        current_password: $('#totpPassword').val()
+    })
+        .done(loadPacketBbsTotpStatus)
+        .fail(function(xhr) {
+            const fallback = uiT('errors.packetbbs_totp.invalid_code', 'Invalid code. Check your authenticator app and try again.');
+            const error = window.getApiErrorMessage ? window.getApiErrorMessage(xhr.responseJSON, fallback) : fallback;
+            $('#totpExistingError').text(error).show();
+        });
+}
+
 // --- PacketBBS TOTP ---
 
 function loadPacketBbsTotpStatus() {
@@ -1954,6 +2113,9 @@ function loadPacketBbsTotpStatus() {
     $.get('/api/user/packetbbs-totp/status')
         .done(function(data) {
             $('#totpLoading').hide();
+            $('#totpExisting').toggle(!!data.enrolled);
+            $('#totpExistingCode').val('');
+            $('#totpExistingError').hide();
             if (data.enabled) {
                 $('#totpEnabled').show();
             } else {
@@ -1969,7 +2131,7 @@ function loadPacketBbsTotpStatus() {
 function setupPacketBbsTotp() {
     $('#totpDisabled, #totpEnabled, #totpSuccessMsg, #totpLoadError').hide();
     $('#totpLoading').show();
-    $.post('/api/user/packetbbs-totp/setup')
+    postJson('/api/user/packetbbs-totp/setup', { current_password: $('#totpPassword').val() })
         .done(function(data) {
             $('#totpLoading').hide();
             if (data.success) {
@@ -2004,7 +2166,7 @@ function verifyPacketBbsTotpEnrollment() {
         url: '/api/user/packetbbs-totp/verify-enrollment',
         method: 'POST',
         contentType: 'application/json',
-        data: JSON.stringify({ code: code })
+        data: JSON.stringify({ code: code, current_password: $('#totpPassword').val() })
     })
     .done(function(data) {
         if (data.success) {
@@ -2025,7 +2187,7 @@ function verifyPacketBbsTotpEnrollment() {
 function disablePacketBbsTotp() {
     if (!confirm(uiT('ui.settings.packetbbs_totp.disable_confirm', 'Disable PacketBBS authenticator? You will no longer be able to log in from radio devices.'))) return;
     $('#totpDisableStatus').html('');
-    $.post('/api/user/packetbbs-totp/disable')
+    postJson('/api/user/packetbbs-totp/disable', { current_password: $('#totpPassword').val() })
         .done(function(data) {
             if (data.success) {
                 $('#totpEnabled').hide();

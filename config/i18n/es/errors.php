@@ -859,4 +859,9 @@ return [
     'errors.reactions.toggle_failed' => 'No se pudo actualizar la reacción',
     'errors.reactions.load_failed' => 'No se pudieron cargar las reacciones',
     'errors.reactions.admin_failed' => 'La solicitud de reacciones falló',
+    'errors.user.profile.password_required_for_email' => 'Introduzca su contraseña actual para cambiar la dirección de correo',
+    'errors.terminal_signin.unavailable' => 'El acceso por código en el terminal no está disponible',
+    'errors.terminal_signin.send_failed' => 'No se pudo enviar el código. Revise su dirección de correo o inténtelo más tarde.',
+    'errors.terminal_signin.invalid_code' => 'Código no válido o caducado',
+    'errors.terminal_signin.no_method' => 'Active primero un método de acceso por código',
 ];

@@ -294,7 +294,15 @@ class AdminController
         $sql = "UPDATE users SET " . implode(', ', $updates) . " WHERE id = ?";
         
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute($params);
+        $saved = $stmt->execute($params);
+
+        if ($saved && isset($data['email'])) {
+            (new \BinktermPHP\Security\TerminalSignIn($this->db))->handleEmailChanged(
+                (int)$userId, (string)($user['email'] ?? ''), (string)$data['email']
+            );
+        }
+
+        return $saved;
     }
 
     public function deleteUser($userId)

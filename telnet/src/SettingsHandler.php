@@ -2,6 +2,8 @@
 
 namespace BinktermPHP\TelnetServer;
 
+use BinktermPHP\Security\TerminalSignIn;
+
 /**
  * Full-featured BBS settings screen for the telnet/SSH terminal.
  *
@@ -340,8 +342,17 @@ class SettingsHandler
         );
 
         $accountForm = new AnsiForm();
-        $accountForm->addField($changePasswordAction)
-                    ->addField($viewSessionsAction)
+        $accountForm->addField($changePasswordAction);
+        if (TerminalSignIn::isFeatureEnabled()) {
+            $accountForm->addField(new AnsiActionField(
+                'code_signin',
+                $this->t('ui.terminalserver.settings.account.code_signin', 'Code Sign-in', $locale),
+                function ($conn, array &$state, string $session, BbsSession $server) {
+                    return $this->doCodeSignIn($conn, $state, $session, $server);
+                }
+            ));
+        }
+        $accountForm->addField($viewSessionsAction)
                     ->addField($resetOnboardingAction);
 
         $tabDefs = [
@@ -773,11 +784,25 @@ class SettingsHandler
             );
         }
 
+        // Changing the email address needs the current password.
+        $profileValues = $profileForm->getValues();
+        $current = TelnetUtils::apiRequest($this->apiBase, 'GET', '/api/user/profile', null, $session);
+        $oldEmail = (string)($current['data']['profile']['email'] ?? '');
+        if (strcasecmp(trim($oldEmail), trim((string)($profileValues['email'] ?? ''))) !== 0) {
+            $this->server->writeLine($conn, '');
+            $profileValues['current_password'] = (string)$this->server->prompt(
+                $conn, $state,
+                $this->t('ui.terminalserver.settings.profile.email_password_prompt', 'Current password (needed to change email): ', $locale),
+                false
+            );
+            $this->server->writeLine($conn, '');
+        }
+
         $profileResp = TelnetUtils::apiRequest(
             $this->apiBase,
             'POST',
             '/api/user/profile',
-            $profileForm->getValues(),
+            $profileValues,
             $session,
             3,
             $csrfToken
@@ -884,6 +909,109 @@ class SettingsHandler
     }
 
     // ── Account actions ───────────────────────────────────────────────────────
+
+    /**
+     * Terminal sign-in options. Over plain Telnet this only shows the status,
+     * because a change would send the current password in clear text.
+     * Authenticator enrollment is web only.
+     */
+    private function doCodeSignIn($conn, array &$state, string $session, BbsSession $server): ?string
+    {
+        $locale = $state['locale'] ?? 'en';
+        $onOff = fn(bool $on): string => $on
+            ? $this->t('ui.terminalserver.settings.code_signin.on', 'On', $locale)
+            : $this->t('ui.terminalserver.settings.code_signin.off', 'Off', $locale);
+
+        while (true) {
+            $resp = TelnetUtils::apiRequest($this->apiBase, 'GET', '/api/user/terminal-signin/status', null, $session);
+            $status = $resp['data']['status'] ?? null;
+            if (!is_array($status)) { return null; }
+
+            $server->safeWrite($conn, "\033[2J\033[H");
+            $server->writeLine($conn, TelnetUtils::colorize(
+                $this->t('ui.terminalserver.settings.account.code_signin', 'Code Sign-in', $locale),
+                TelnetUtils::ANSI_CYAN . TelnetUtils::ANSI_BOLD
+            ));
+            $server->writeLine($conn, '');
+            $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.email', 'Emailed codes: ', $locale) . $onOff((bool)$status['email_enabled']));
+            if (!empty($status['email_unverified'])) {
+                $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.email_unverified', '  Suspended until your new email address is confirmed.', $locale));
+            }
+            $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.totp', 'Authenticator app: ', $locale) . $onOff((bool)$status['totp_enabled']));
+            $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.block', 'Block password on plain Telnet: ', $locale) . $onOff((bool)$status['block_set']));
+            $server->writeLine($conn, '');
+
+            if ($server->isPlaintextConnection()) {
+                $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.plaintext', 'Change these on the web, over SSH or over TLS Telnet.', $locale));
+                $server->prompt($conn, $state, $this->t('ui.terminalserver.detect.press_enter', 'Press Enter to continue...', $locale), false);
+                return null;
+            }
+
+            if (!empty($status['mail_available']) || !empty($status['email_enabled'])) {
+                $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.toggle_email', '  (E) Turn emailed codes on or off', $locale));
+                if (!empty($status['email_unverified'])) {
+                    $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.confirm_email', '  (C) Confirm the new email address', $locale));
+                }
+            }
+            if (!empty($status['totp_enrolled'])) {
+                $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.toggle_totp', '  (A) Turn authenticator sign-in on or off', $locale));
+            } else {
+                $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.enroll_web', 'Set up an authenticator app in your web settings.', $locale));
+            }
+            $server->writeLine($conn, $this->t('ui.terminalserver.settings.code_signin.toggle_block', '  (B) Block or allow password on plain Telnet', $locale));
+
+            $choice = $server->prompt($conn, $state, $this->t('ui.terminalserver.server.code_login.choice_prompt', 'Choice (Enter to cancel): ', $locale), true);
+            $choice = strtolower(trim((string)$choice));
+
+            $action = null;
+            if ($choice === 'e') {
+                $action = $status['email_enabled'] ? 'email-disable' : 'email-start';
+            } elseif ($choice === 'c' && !empty($status['email_unverified'])) {
+                $action = 'email-start';
+            } elseif ($choice === 'a' && !empty($status['totp_enrolled'])) {
+                $action = $status['totp_enabled'] ? 'totp-disable' : 'totp-enable';
+            } elseif ($choice === 'b') {
+                $action = 'block';
+            }
+            if ($action === null) { return null; }
+
+            $payload = ['current_password' => (string)$server->prompt(
+                $conn, $state,
+                $this->t('ui.terminalserver.settings.account.old_password_prompt', 'Current password: ', $locale),
+                false
+            )];
+            $server->writeLine($conn, '');
+            if ($action === 'block') {
+                $payload['blocked'] = !$status['block_set'];
+            }
+            if ($action === 'totp-enable') {
+                $payload['code'] = trim((string)$server->prompt($conn, $state, $this->t('ui.terminalserver.server.code_login.totp_prompt', 'Authenticator code: ', $locale), true));
+            }
+
+            $result = TelnetUtils::apiRequest($this->apiBase, 'POST', '/api/user/terminal-signin/' . $action, $payload, $session, 0, $state['csrf_token'] ?? null);
+
+            if ($action === 'email-start' && !empty($result['data']['challenge'])) {
+                $code = trim((string)$server->prompt($conn, $state, $this->t('ui.terminalserver.server.code_login.email_prompt', 'Emailed code (Enter to cancel): ', $locale), true));
+                $result = TelnetUtils::apiRequest(
+                    $this->apiBase,
+                    'POST',
+                    '/api/user/terminal-signin/email-confirm',
+                    ['challenge' => $result['data']['challenge'], 'code' => $code],
+                    $session,
+                    0,
+                    $state['csrf_token'] ?? null
+                );
+            }
+
+            if (($result['status'] ?? 0) !== 200) {
+                $server->writeLine($conn, TelnetUtils::colorize(
+                    (string)($result['data']['error'] ?? $this->t('ui.terminalserver.settings.code_signin.failed', 'That change could not be made.', $locale)),
+                    TelnetUtils::ANSI_YELLOW
+                ));
+                $server->prompt($conn, $state, $this->t('ui.terminalserver.detect.press_enter', 'Press Enter to continue...', $locale), false);
+            }
+        }
+    }
 
     /**
      * Interactive password-change flow.

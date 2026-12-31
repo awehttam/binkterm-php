@@ -15,6 +15,7 @@
 
 namespace BinktermPHP\PacketBbs;
 
+use BinktermPHP\Security\Totp;
 use BinktermPHP\ActivityTracker;
 use BinktermPHP\BbsConfig;
 use BinktermPHP\Auth;
@@ -619,7 +620,7 @@ class PacketBbsGateway
 
         $meta         = new UserMeta();
         $totpEnabled  = $meta->getValue((int)$user['id'], 'packet_bbs_totp_enabled');
-        $totpSecret   = $meta->getValue((int)$user['id'], 'packet_bbs_totp_secret');
+        $totpSecret   = $meta->getValue((int)$user['id'], 'totp_secret');
 
         if ($totpEnabled !== '1' || !$totpSecret) {
             $rateLimit->recordFailure($nodeId, $username);
@@ -631,7 +632,7 @@ class PacketBbsGateway
         }
 
         // Verify the submitted code — never log the code itself.
-        if (!PacketBbsTotp::verifyCode($totpSecret, $code, $this->db, (int)$user['id'])) {
+        if (!Totp::verifyCode($totpSecret, $code, $this->db, (int)$user['id'])) {
             $rateLimit->recordFailure($nodeId, $username);
             $this->logger->warning(sprintf('login failed (invalid code) node=%s', $nodeId));
             return 'Login failed.';
