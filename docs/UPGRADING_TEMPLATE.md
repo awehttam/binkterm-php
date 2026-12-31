@@ -69,4 +69,13 @@ Pull the new source, rebuild the image, and recreate the containers. `RUN_SETUP=
 git pull
 docker compose build
 RUN_SETUP=true docker compose up -d
+docker compose logs -f binkterm
 ```
+
+Wait for `Setup completed` in the log, then press Ctrl+C and recreate the container without the flag:
+
+```bash
+docker compose up -d
+```
+
+The container keeps `RUN_SETUP=true` until it is recreated, so without this last command setup runs again on every restart. If setup fails, the container restarts and retries; the log shows the error.

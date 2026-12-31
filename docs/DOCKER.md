@@ -207,7 +207,7 @@ docker-compose up -d
 docker exec -it binkterm-app php /var/www/html/scripts/setup.php
 ```
 
-**Important**: Only run setup once. `RUN_SETUP` is passed inline (`RUN_SETUP=true docker-compose up -d`), not stored in a file -- just omit it on later runs.
+**Important**: If you used Option 1, the container keeps `RUN_SETUP=true` until it is recreated, so setup runs again on every restart. Once `docker-compose logs -f binkterm` shows `Setup completed`, run `docker-compose up -d` to recreate the container without the flag.
 
 ## Managing the Application
 
@@ -256,17 +256,22 @@ This is also how you pick up a `.env` change (see [Configuration](#configuration
 # Pull latest code
 git pull
 
-# Rebuild the image and recreate the container
+# Rebuild the image
 docker-compose build
-docker-compose up -d
 
-# Run any new database migrations
-docker exec -it binkterm-app php /var/www/html/scripts/setup.php
+# Recreate the container, running database migrations as it starts
+RUN_SETUP=true docker-compose up -d
+
+# Wait for "Setup completed", then press Ctrl+C
+docker-compose logs -f binkterm
+
+# Recreate the container without the setup flag
+docker-compose up -d
 ```
 
 `docker-compose build` followed by `up -d` is enough to pick up code changes — there's no need to `docker-compose down` first, since `up -d` recreates any container whose image changed and leaves the rest running. Use `docker-compose build --no-cache` instead if a change touched system packages or PHP extensions in the `Dockerfile` and you want a fully clean rebuild.
 
-`scripts/setup.php` applies any pending database migrations and is safe to run every time you upgrade, even if there's nothing new to apply. Do not set `RUN_SETUP=true` for this — that variable is only meant for the very first `up -d` (see [First Run Setup](#first-run-setup)); running `setup.php` directly like this works against the already-running container without needing to touch `.env`.
+`RUN_SETUP=true` runs `scripts/setup.php`, which applies any pending database migrations before the web server and daemons start. It is safe on every upgrade, even if there's nothing new to apply. The last command matters because the container keeps the flag until it is recreated. If setup fails, the container restarts and retries; the log shows the error.
 
 ### Upgrading from 1.10 or Earlier
 
