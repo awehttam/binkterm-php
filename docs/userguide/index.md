@@ -277,9 +277,12 @@ PacketBBS uses a one-time-password (TOTP) app instead of a plain password to kee
 
 1. Log in to the web interface.
 2. Go to **Settings → Account**.
-3. Find **PacketBBS Authenticator** and click **Set up authenticator**.
-4. Scan the QR code with any TOTP app (Google Authenticator, Aegis, etc.) or enter the secret manually.
-5. Enter the 6-digit code shown by the app to verify enrollment.
+3. Enter your current password.
+4. Find **PacketBBS Radio Login** and click **Set up authenticator**.
+5. Scan the QR code with any TOTP app (Google Authenticator, Aegis, etc.) or enter the secret manually.
+6. Enter the 6-digit code shown by the app to verify enrollment.
+
+This authenticator entry also works for [terminal code sign-in](#terminal-sign-in). If you already have one, enter a code from it instead of setting up a new one.
 
 #### Step 2 — Find a bridge node on your mesh
 
@@ -359,6 +362,21 @@ There are numerous settings available to custom tailor your experience on the BB
 - **Notification settings** — Control which events trigger notifications for you.
 - **Password** — Change your account password at any time.
 - **AI access** — Configure access to the BBS via AI integrations.
+
+### Signing In Without Your Password (Telnet and SSH) {#terminal-sign-in}
+
+Plain Telnet sends your password across the network unprotected. You can sign in with a one-time code instead. The code keeps your password private, but a plain Telnet session itself is still not encrypted, so use SSH or TLS Telnet if you can.
+
+To turn it on, go to **Settings → Account** and find **Terminal Sign-in**. Enter your current password, then choose a method (you can use both):
+
+- **Emailed codes** — click **Send confirmation code**, then type the code that arrives in your email and click **Confirm**. If you change your email address, confirm the new one before emailed codes work again.
+- **Authenticator app** — if you already use an authenticator for PacketBBS, just enter a code from it and click **Turn on**. Otherwise set up a new entry and confirm it with a code. Choosing **Replace with a new authenticator entry** replaces the entry for PacketBBS too.
+
+**To sign in**, type your username and press Enter at the password prompt without typing a password. Then choose **E** for an emailed code (if offered) or **A** for an authenticator code.
+
+Once a method is on, you can also tick **Block password sign-in over plain Telnet**. Your password then no longer works over plain Telnet, including QWK transfers, but still works on the web, SSH and TLS Telnet. Over SSH or TLS Telnet you can manage emailed codes and this block under **Settings → Account → Code Sign-in**.
+
+> Your sysop can turn this feature off, and emailed codes are offered only if the BBS can send email.
 
 ---
 

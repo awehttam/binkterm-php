@@ -277,9 +277,12 @@ PacketBBS utilizza un\'app per password monouso (TOTP) per proteggere il tuo acc
 
 1. Accedi all\'interfaccia web.
 2. Vai su **Impostazioni → Account**.
-3. Trova **Autenticatore PacketBBS** e clicca su **Configura autenticatore**.
-4. Scansiona il codice QR con qualsiasi app TOTP (Google Authenticator, Aegis, ecc.) o inserisci il segreto manualmente.
-5. Inserisci il codice a 6 cifre mostrato dall\'app per verificare la registrazione.
+3. Inserisci la password attuale.
+4. Trova **Accesso radio PacketBBS** e clicca su **Configura autenticatore**.
+5. Scansiona il codice QR con qualsiasi app TOTP (Google Authenticator, Aegis, ecc.) o inserisci il segreto manualmente.
+6. Inserisci il codice a 6 cifre mostrato dall\'app per verificare la registrazione.
+
+Questa voce di autenticazione vale anche per l'[accesso con codice da terminale](#terminal-sign-in). Se ne hai già una, inserisci un suo codice invece di configurarne una nuova.
 
 #### Passaggio 2 — Trovare un nodo bridge sulla tua rete mesh
 
@@ -359,6 +362,21 @@ Sono disponibili numerose impostazioni per personalizzare la tua esperienza sul 
 - **Impostazioni notifiche** — Controlla quali eventi attivano le notifiche per te.
 - **Password** — Cambia la password del tuo account in qualsiasi momento.
 - **Accesso AI** — Configura l'accesso al BBS tramite integrazioni AI.
+
+### Accedere senza password (Telnet e SSH) {#terminal-sign-in}
+
+Telnet non cifrato trasmette la password in rete senza protezione. In alternativa puoi accedere con un codice monouso. Il codice mantiene riservata la password, ma la sessione Telnet resta comunque non cifrata: se puoi, usa SSH o Telnet TLS.
+
+Per attivarlo, vai su **Impostazioni → Account** e trova **Accesso da terminale**. Inserisci la password attuale e scegli un metodo (puoi usarli entrambi):
+
+- **Codici via e-mail** — clicca su **Invia codice di conferma**, digita il codice ricevuto via e-mail e clicca su **Conferma**. Se cambi indirizzo e-mail, conferma quello nuovo perché i codici via e-mail tornino a funzionare.
+- **App di autenticazione** — se usi già un autenticatore per PacketBBS, inserisci un suo codice e clicca su **Attiva**. Altrimenti configura una nuova voce e confermala con un codice. **Sostituisci con una nuova voce di autenticazione** sostituisce la voce anche per PacketBBS.
+
+**Per accedere**, digita il nome utente e premi Invio alla richiesta della password senza digitare nulla. Poi scegli **E** per un codice via e-mail (se disponibile) o **A** per un codice di autenticazione.
+
+Con un metodo attivo puoi anche selezionare **Blocca l'accesso con password tramite Telnet non cifrato**. La password non funzionerà più tramite Telnet non cifrato, trasferimenti QWK compresi, ma continuerà a funzionare sul web, via SSH e Telnet TLS. Via SSH o Telnet TLS puoi gestire i codici via e-mail e questo blocco in **Impostazioni → Account → Accesso con codice**.
+
+> Il tuo sysop può disattivare questa funzione, e i codici via e-mail sono disponibili solo se il BBS può inviare e-mail.
 
 ---
 

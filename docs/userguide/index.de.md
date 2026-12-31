@@ -277,9 +277,12 @@ PacketBBS verwendet eine Einmalpasswort-App (TOTP), um deinen Login über Funk a
 
 1. Melde dich in der Weboberfläche an.
 2. Gehe zu **Einstellungen → Konto**.
-3. Suche **PacketBBS-Authentifikator** und klicke auf **Authentifikator einrichten**.
-4. Scanne den QR-Code mit einer TOTP-App (Google Authenticator, Aegis usw.) oder gib das Secret manuell ein.
-5. Gib den 6-stelligen Code ein, den die App anzeigt, um die Einrichtung zu bestätigen.
+3. Gib dein aktuelles Passwort ein.
+4. Suche **PacketBBS-Funkanmeldung** und klicke auf **Set up authenticator**.
+5. Scanne den QR-Code mit einer TOTP-App (Google Authenticator, Aegis usw.) oder gib das Secret manuell ein.
+6. Gib den 6-stelligen Code ein, den die App anzeigt, um die Einrichtung zu bestätigen.
+
+Dieser Authenticator-Eintrag gilt auch für die [Code-Anmeldung am Terminal](#terminal-sign-in). Wenn du bereits einen hast, gib einen Code daraus ein, statt einen neuen einzurichten.
 
 #### Schritt 2 — Einen Brückenknoten in deinem Meshnetz finden
 
@@ -359,6 +362,21 @@ Es stehen zahlreiche Einstellungen zur Verfügung, um dein BBS-Erlebnis nach dei
 - **Benachrichtigungseinstellungen** — Lege fest, welche Ereignisse Benachrichtigungen für dich auslösen.
 - **Passwort** — Ändere dein Kontokennwort jederzeit.
 - **KI-Zugang** — Konfiguriere den Zugang zum BBS über KI-Integrationen.
+
+### Anmelden ohne Passwort (Telnet und SSH) {#terminal-sign-in}
+
+Unverschlüsseltes Telnet überträgt dein Passwort ungeschützt über das Netzwerk. Du kannst dich stattdessen mit einem Einmalcode anmelden. So bleibt dein Passwort geheim, die Telnet-Sitzung selbst ist aber weiterhin nicht verschlüsselt. Nutze nach Möglichkeit SSH oder TLS-Telnet.
+
+Zum Aktivieren gehe zu **Einstellungen → Konto** und suche **Terminal-Anmeldung**. Gib dein aktuelles Passwort ein und wähle eine Methode (beide sind möglich):
+
+- **Codes per E-Mail** — klicke auf **Bestätigungscode senden**, gib den Code aus der E-Mail ein und klicke auf **Bestätigen**. Wenn du deine E-Mail-Adresse änderst, musst du die neue bestätigen, bevor Codes per E-Mail wieder funktionieren.
+- **Authenticator-App** — wenn du bereits einen Authenticator für PacketBBS nutzt, gib einfach einen Code daraus ein und klicke auf **Aktivieren**. Andernfalls richte einen neuen Eintrag ein und bestätige ihn mit einem Code. **Durch neuen Authenticator-Eintrag ersetzen** ersetzt den Eintrag auch für PacketBBS.
+
+**Zum Anmelden** gib deinen Benutzernamen ein und drücke bei der Passwortabfrage Enter, ohne ein Passwort einzugeben. Wähle dann **E** für einen Code per E-Mail (falls angeboten) oder **A** für einen Authenticator-Code.
+
+Sobald eine Methode aktiv ist, kannst du auch **Anmeldung mit Passwort über unverschlüsseltes Telnet sperren** ankreuzen. Dein Passwort funktioniert dann nicht mehr über unverschlüsseltes Telnet, auch nicht für QWK-Übertragungen, wohl aber im Web, per SSH und TLS-Telnet. Per SSH oder TLS-Telnet kannst du E-Mail-Codes und diese Sperre unter **Einstellungen → Konto → Code-Anmeldung** verwalten.
+
+> Dein Sysop kann diese Funktion abschalten. Codes per E-Mail gibt es nur, wenn das BBS E-Mails senden kann.
 
 ---
 

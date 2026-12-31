@@ -277,9 +277,12 @@ PacketBBS utilise une application de mot de passe à usage unique (TOTP) pour s�
 
 1. Connectez-vous à l\'interface web.
 2. Allez dans **Paramètres → Compte**.
-3. Trouvez **Authentificateur PacketBBS** et cliquez sur **Configurer l\'authentificateur**.
-4. Scannez le QR code avec n\'importe quelle application TOTP (Google Authenticator, Aegis, etc.) ou entrez le secret manuellement.
-5. Entrez le code à 6 chiffres affiché par l\'application pour vérifier l\'enregistrement.
+3. Saisissez votre mot de passe actuel.
+4. Trouvez **Connexion radio PacketBBS** et cliquez sur **Configurer l'authentificateur**.
+5. Scannez le QR code avec n\'importe quelle application TOTP (Google Authenticator, Aegis, etc.) ou entrez le secret manuellement.
+6. Entrez le code à 6 chiffres affiché par l\'application pour vérifier l\'enregistrement.
+
+Cette entrée d'authentification sert aussi à la [connexion par code au terminal](#terminal-sign-in). Si vous en avez déjà une, saisissez un de ses codes au lieu d'en configurer une nouvelle.
 
 #### Étape 2 — Trouver un nœud relais sur votre réseau mesh
 
@@ -359,6 +362,21 @@ De nombreux paramètres sont disponibles pour personnaliser votre expérience su
 - **Paramètres de notification** — Contrôlez quels événements déclenchent des notifications pour vous.
 - **Mot de passe** — Modifiez votre mot de passe à tout moment.
 - **Accès IA** — Configurez l'accès au BBS via des intégrations d'intelligence artificielle.
+
+### Se connecter sans son mot de passe (Telnet et SSH) {#terminal-sign-in}
+
+Telnet non chiffré envoie votre mot de passe sur le réseau sans protection. Vous pouvez vous connecter avec un code à usage unique à la place. Le code garde votre mot de passe confidentiel, mais la session Telnet elle-même reste non chiffrée : préférez SSH ou Telnet TLS si possible.
+
+Pour l'activer, allez dans **Paramètres → Compte** et trouvez **Connexion au terminal**. Saisissez votre mot de passe actuel, puis choisissez une méthode (les deux sont possibles) :
+
+- **Codes par e-mail** — cliquez sur **Envoyer un code de confirmation**, saisissez le code reçu par e-mail et cliquez sur **Confirmer**. Si vous changez d'adresse e-mail, confirmez la nouvelle pour que les codes par e-mail fonctionnent de nouveau.
+- **Application d'authentification** — si vous utilisez déjà un authentificateur pour PacketBBS, saisissez simplement un de ses codes et cliquez sur **Activer**. Sinon, configurez une nouvelle entrée et confirmez-la avec un code. **Remplacer par une nouvelle entrée d'authentification** remplace aussi l'entrée pour PacketBBS.
+
+**Pour vous connecter**, saisissez votre nom d'utilisateur et appuyez sur Entrée à l'invite du mot de passe sans rien taper. Choisissez ensuite **E** pour un code par e-mail (s'il est proposé) ou **A** pour un code d'authentification.
+
+Une fois une méthode activée, vous pouvez aussi cocher **Bloquer la connexion par mot de passe en Telnet non chiffré**. Votre mot de passe ne fonctionne alors plus en Telnet non chiffré, transferts QWK compris, mais reste valable sur le web, en SSH et en Telnet TLS. En SSH ou Telnet TLS, vous pouvez gérer les codes par e-mail et ce blocage dans **Paramètres → Compte → Connexion par code**.
+
+> Votre sysop peut désactiver cette fonction, et les codes par e-mail ne sont proposés que si le BBS peut envoyer des e-mails.
 
 ---
 
