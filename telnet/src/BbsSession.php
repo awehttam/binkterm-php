@@ -3177,7 +3177,7 @@ class BbsSession
                 return null;
             }
 
-            $request = $signIn->createEmailLogin($username, $ip, $locale);
+            $request = $signIn->createEmailLogin($username, $ip);
             $this->writeLine($conn, $this->t('ui.terminalserver.server.code_login.email_sent', 'If that account uses emailed codes, one is on its way.', [], $locale));
 
             // Waiting for mail takes longer than typing a password.

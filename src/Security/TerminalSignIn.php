@@ -102,7 +102,7 @@ class TerminalSignIn
      * @return string|null Challenge to pass to confirmEmail(), or null when no
      *         code could be sent (no address, no SMTP, send limit reached).
      */
-    public function startEmailVerification(int $userId, string $ip, string $locale): ?string
+    public function startEmailVerification(int $userId, string $ip): ?string
     {
         $email = $this->currentEmail($userId);
         if (!self::isFeatureEnabled() || !$this->isMailAvailable() || $email === '') {
@@ -115,12 +115,12 @@ class TerminalSignIn
         }
 
         [$challenge, $code] = $this->storeCode('verify', $userId, $identifier, $ip, $email);
-        $sent = $this->sendTranslated($email, 'ui.email.terminal_signin.verify', ['code' => $code], $locale);
+        $sent = $this->sendTranslated($userId, $email, 'ui.email.terminal_signin.verify', ['code' => $code]);
 
         return $sent ? $challenge : null;
     }
 
-    public function confirmEmail(int $userId, string $challenge, string $code, string $locale): bool
+    public function confirmEmail(int $userId, string $challenge, string $code): bool
     {
         $row = $this->consumeCode('verify', $challenge, $code);
         if ($row === null || (int)$row['user_id'] !== $userId
@@ -129,11 +129,11 @@ class TerminalSignIn
         }
 
         $this->meta->setValue($userId, self::EMAIL_KEY, (string)$row['email']);
-        $this->notify($userId, 'email_on', $locale);
+        $this->notify($userId, 'email_on');
         return true;
     }
 
-    public function disableEmail(int $userId, string $locale): void
+    public function disableEmail(int $userId): void
     {
         $verified = (string)$this->meta->getValue($userId, self::EMAIL_KEY);
         if ($verified === '') {
@@ -141,31 +141,31 @@ class TerminalSignIn
         }
         $this->meta->setValue($userId, self::EMAIL_KEY, null);
         $this->clearBlockWithoutMethod($userId);
-        $this->notify($userId, 'email_off', $locale, $verified);
+        $this->notify($userId, 'email_off', $verified);
     }
 
-    public function enableTotp(int $userId, string $code, string $locale): bool
+    public function enableTotp(int $userId, string $code): bool
     {
         if (!self::isFeatureEnabled()
             || !$this->authenticator->confirm($userId, $code, AccountAuthenticator::USE_TERMINAL)) {
             return false;
         }
-        $this->notify($userId, 'totp_on', $locale);
+        $this->notify($userId, 'totp_on');
         return true;
     }
 
-    public function disableTotp(int $userId, string $locale): void
+    public function disableTotp(int $userId): void
     {
         $wasEnabled = $this->authenticator->isEnabled($userId, AccountAuthenticator::USE_TERMINAL);
         $this->authenticator->disable($userId, AccountAuthenticator::USE_TERMINAL);
         $this->clearBlockWithoutMethod($userId);
         if ($wasEnabled) {
-            $this->notify($userId, 'totp_off', $locale);
+            $this->notify($userId, 'totp_off');
         }
     }
 
     /** @return bool False when there is no active method to fall back on. */
-    public function setBlock(int $userId, bool $blocked, string $locale): bool
+    public function setBlock(int $userId, bool $blocked): bool
     {
         $status = $this->getStatus($userId);
         if ($blocked && !$status['email_active'] && !$status['totp_active']) {
@@ -173,17 +173,17 @@ class TerminalSignIn
         }
         if ($blocked !== $status['block_set']) {
             $this->meta->setValue($userId, self::BLOCK_KEY, $blocked ? '1' : null);
-            $this->notify($userId, $blocked ? 'block_on' : 'block_off', $locale);
+            $this->notify($userId, $blocked ? 'block_on' : 'block_off');
         }
         return true;
     }
 
     /** Tell the verified address that the account email changed. */
-    public function handleEmailChanged(int $userId, string $oldEmail, string $newEmail, string $locale): void
+    public function handleEmailChanged(int $userId, string $oldEmail, string $newEmail): void
     {
         $verified = (string)$this->meta->getValue($userId, self::EMAIL_KEY);
         if ($verified !== '' && strcasecmp(trim($oldEmail), trim($newEmail)) !== 0) {
-            $this->notify($userId, 'email_changed', $locale, $verified);
+            $this->notify($userId, 'email_changed', $verified);
         }
     }
 
@@ -197,7 +197,7 @@ class TerminalSignIn
      *
      * @return array{challenge: string, send: callable(): void}
      */
-    public function createEmailLogin(string $username, string $ip, string $locale): array
+    public function createEmailLogin(string $username, string $ip): array
     {
         $user = $this->findUser($username);
         $identifier = LoginThrottle::normalizeIdentifier($user['username'] ?? $username);
@@ -220,9 +220,9 @@ class TerminalSignIn
             $recipient
         );
 
-        $send = function () use ($recipient, $code, $locale): void {
+        $send = function () use ($user, $recipient, $code): void {
             if ($recipient !== null) {
-                $this->sendTranslated($recipient, 'ui.email.terminal_signin.login', ['code' => $code], $locale);
+                $this->sendTranslated((int)$user['id'], $recipient, 'ui.email.terminal_signin.login', ['code' => $code]);
             }
         };
 
@@ -400,17 +400,25 @@ class TerminalSignIn
     }
 
     /** Email the verified address about a change to how the account signs in. */
-    private function notify(int $userId, string $event, string $locale, ?string $address = null): void
+    private function notify(int $userId, string $event, ?string $address = null): void
     {
         $address ??= (string)$this->meta->getValue($userId, self::EMAIL_KEY);
         if ($address !== '') {
-            $this->sendTranslated($address, 'ui.email.terminal_signin.' . $event, [], $locale);
+            $this->sendTranslated($userId, $address, 'ui.email.terminal_signin.' . $event, []);
         }
     }
 
-    /** Send the "<key>.subject" / "<key>.body" pair from the common catalog. */
-    private function sendTranslated(string $to, string $key, array $params, string $locale): bool
+    /**
+     * Send the "<key>.subject" / "<key>.body" pair from the common catalog, in
+     * the recipient's saved language. The request that triggers a message may
+     * come from nobody yet (login) or from someone else (an admin).
+     */
+    private function sendTranslated(int $userId, string $to, string $key, array $params): bool
     {
+        $stmt = $this->db->prepare('SELECT locale FROM user_settings WHERE user_id = ?');
+        $stmt->execute([$userId]);
+        $locale = (string)$stmt->fetchColumn();
+
         try {
             $system = (string)BinkpConfig::getInstance()->getSystemName();
         } catch (\Throwable $e) {

@@ -298,7 +298,7 @@ class AdminController
 
         if ($saved && isset($data['email'])) {
             (new \BinktermPHP\Security\TerminalSignIn($this->db))->handleEmailChanged(
-                (int)$userId, (string)($user['email'] ?? ''), (string)$data['email'], (string)($user['locale'] ?? '')
+                (int)$userId, (string)($user['email'] ?? ''), (string)$data['email']
             );
         }
 

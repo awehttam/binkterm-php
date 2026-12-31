@@ -64,12 +64,6 @@ if (!function_exists('apiJsonBody')) {
         return false;
     }
 
-    function apiTerminalSignInLocale(array $user): string
-    {
-        $translator = new \BinktermPHP\I18n\Translator();
-        return (new \BinktermPHP\I18n\LocaleResolver($translator))->resolveLocale(null, $user);
-    }
-
     /** Create a pending authenticator secret and print it with its QR code. */
     function apiStartAuthenticatorSetup(array $user, string $label): void
     {
@@ -8431,7 +8425,7 @@ SimpleRouter::group(['prefix' => '/api'], function() {
 
             if ($emailChanged) {
                 (new \BinktermPHP\Security\TerminalSignIn())->handleEmailChanged(
-                    (int)$user['user_id'], $oldEmail, $email, apiTerminalSignInLocale($user)
+                    (int)$user['user_id'], $oldEmail, $email
                 );
             }
 
@@ -10722,7 +10716,6 @@ SimpleRouter::group(['prefix' => '/api'], function() {
 
         $input  = apiJsonBody();
         $signIn = new \BinktermPHP\Security\TerminalSignIn();
-        $locale = apiTerminalSignInLocale($user);
 
         $fail = function (string $key, string $fallback) use ($user): void {
             apiError($key, apiLocalizedText($key, $fallback, $user), 400);
@@ -10741,7 +10734,7 @@ SimpleRouter::group(['prefix' => '/api'], function() {
         $code = trim((string)($input['code'] ?? ''));
         switch ($action) {
             case 'email-start':
-                $challenge = $signIn->startEmailVerification($userId, Auth::resolveClientIp(), $locale);
+                $challenge = $signIn->startEmailVerification($userId, Auth::resolveClientIp());
                 if ($challenge === null) {
                     $fail('errors.terminal_signin.send_failed', 'Could not send a code. Check your email address, or try again later.');
                     return;
@@ -10749,28 +10742,28 @@ SimpleRouter::group(['prefix' => '/api'], function() {
                 echo json_encode(['success' => true, 'challenge' => $challenge]);
                 return;
             case 'email-confirm':
-                if (!$signIn->confirmEmail($userId, (string)($input['challenge'] ?? ''), $code, $locale)) {
+                if (!$signIn->confirmEmail($userId, (string)($input['challenge'] ?? ''), $code)) {
                     $fail('errors.terminal_signin.invalid_code', 'Invalid or expired code');
                     return;
                 }
                 break;
             case 'email-disable':
-                $signIn->disableEmail($userId, $locale);
+                $signIn->disableEmail($userId);
                 break;
             case 'totp-setup':
                 apiStartAuthenticatorSetup($user, 'Terminal');
                 return;
             case 'totp-enable':
-                if (!$signIn->enableTotp($userId, $code, $locale)) {
+                if (!$signIn->enableTotp($userId, $code)) {
                     $fail('errors.terminal_signin.invalid_code', 'Invalid or expired code');
                     return;
                 }
                 break;
             case 'totp-disable':
-                $signIn->disableTotp($userId, $locale);
+                $signIn->disableTotp($userId);
                 break;
             case 'block':
-                if (!$signIn->setBlock($userId, !empty($input['blocked']), $locale)) {
+                if (!$signIn->setBlock($userId, !empty($input['blocked']))) {
                     $fail('errors.terminal_signin.no_method', 'Turn on a code sign-in method first');
                     return;
                 }
@@ -11523,8 +11516,7 @@ SimpleRouter::group(['prefix' => '/api'], function() {
             $updateStmt->execute($updateParams);
 
             (new \BinktermPHP\Security\TerminalSignIn())->handleEmailChanged(
-                (int)$id, (string)($existingUser['email'] ?? ''), (string)$email,
-                apiTerminalSignInLocale(['user_id' => (int)$id])
+                (int)$id, (string)($existingUser['email'] ?? ''), (string)$email
             );
 
             echo json_encode([
