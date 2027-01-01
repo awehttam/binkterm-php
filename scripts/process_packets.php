@@ -84,6 +84,11 @@ function processInboundTicFiles(TicFileProcessor $ticProcessor, Logger $logger):
                 $result = $ticProcessor->processTicFile($ticPath, $dataPath);
 
                 if ($result['success']) {
+                    // Done straight away, before another file can arrive under the data file's name
+                    $receipts = new InboundReceipts(BinkpConfig::getInstance()->getInboundPath());
+                    $receipts->remove($dataFilename);
+                    $receipts->remove($ticFilename);
+
                     $logger->info("  OK Stored in area: {$result['area']} (file_id={$result['file_id']})");
 
                     if (isset($result['duplicate']) && $result['duplicate']) {

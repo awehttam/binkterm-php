@@ -140,6 +140,7 @@ class BinkdProcessor
                     if ($extractedCount > 0) {
                         $this->log("[BINKD] Extracted $extractedCount packets from bundle");
                         $processed += $extractedCount;
+                        (new InboundReceipts($this->inboundPath))->remove(basename($file));
                         $this->handleProcessedPacket($file);
                     } else {
                         $this->log("[BINKD] Bundle was empty or contained no processable packets");
